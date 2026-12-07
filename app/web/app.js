@@ -58,7 +58,7 @@ async function scan() {
     const r = await api("/api/devices");
     if (!r.ok) $("#devBox").innerHTML = `<dl class="kv"><dt>Status</dt><dd>${esc(r.meldung)}</dd></dl>`;
     else if (!r.devices.length) $("#devBox").innerHTML = `<dl class="kv"><dt>Status</dt><dd>${pill("kein Gerät", "warn")}</dd></dl><p class="note" style="margin:8px 0 0">Kein Realtek-Gehäuse gefunden. Anschließen und erneut suchen.</p>`;
-    else $("#devBox").innerHTML = r.devices.map(d => `<dl class="kv"><dt>Status</dt><dd>${pill(d.status === "OK" ? "verbunden" : d.status || "verbunden", "ok")}</dd><dt>Chip</dt><dd>${esc(d.chip)}</dd><dt>Name</dt><dd>${esc(d.name)}</dd><dt>VID:PID</dt><dd>${esc(d.vid)}:${esc(d.pid)}</dd>${d.serial ? `<dt>Seriennr.</dt><dd>${esc(d.serial)}</dd>` : ""}</dl>`).join("<hr>") + `<p class="note" style="margin:8px 0 0">Die Firmware-Version liest das Realtek-Werkzeug aus.</p>`;
+    else $("#devBox").innerHTML = r.devices.map(d => `<dl class="kv"><dt>Status</dt><dd>${pill(d.status === "OK" ? "verbunden" : d.status || "verbunden", "ok")}</dd><dt>Chip</dt><dd>${esc(d.chip)}</dd><dt>Name</dt><dd>${esc(d.name)}</dd>${d.pid ? `<dt>VID:PID</dt><dd>${esc(d.vid)}:${esc(d.pid)}</dd>` : ""}${d.serial ? `<dt>Seriennr.</dt><dd>${esc(d.serial)}</dd>` : ""}</dl>`).join("<hr>") + `<p class="note" style="margin:8px 0 0">Die Firmware-Version liest das Realtek-Werkzeug aus.</p>`;
   } catch (e) { $("#devBox").innerHTML = `<dl class="kv"><dt>Status</dt><dd>${esc(e.message)}</dd></dl>`; }
   b.disabled = false; b.textContent = "Erneut suchen";
 }

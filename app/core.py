@@ -457,13 +457,23 @@ def scan_devices():
     devs = []
     try:
         if IS_WIN:
-            ps = ("Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\VID_0BDA&PID_92*' } | "
+            ps = ("Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\\VID_0BDA&PID_92*' -or "
+                  "(($_.InstanceId -like 'USBSTOR*' -or $_.InstanceId -like 'SCSI\\DISK*') -and "
+                  "($_.InstanceId -match 'REALTEK|RTL92' -or $_.FriendlyName -like '*Realtek*')) } | "
                   "Select-Object FriendlyName,InstanceId,Status,Class | ConvertTo-Json -Compress")
             out, _, _ = _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps])
             data = json.loads(out) if out.strip() else []
             data = data if isinstance(data, list) else [data]
             for d in data:
                 m = re.search(r"VID_([0-9A-F]{4})&PID_([0-9A-F]{4})(?:\\(.+))?", d.get("InstanceId", ""), re.I)
+                iid = d.get("InstanceId", "")
+                if not m:
+                    pm = re.search(r"PROD_(RTL\d{4}[A-Z]*)\\([^\\]+)", iid, re.I)
+                    devs.append({"vid": "0bda", "pid": "", "chip": pm.group(1).upper() if pm else "Realtek",
+                                 "name": d.get("FriendlyName") or "Realtek-Gerät",
+                                 "serial": (pm.group(2).rstrip("&0") if pm else ""),
+                                 "status": d.get("Status") or "", "id": iid})
+                    continue
                 if m:
                     pid = m.group(2).lower()
                     devs.append({"vid": m.group(1).lower(), "pid": pid, "chip": KNOWN_PID.get(pid, "Realtek"),
