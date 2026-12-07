@@ -107,6 +107,7 @@ def main():
     ap.add_argument("--keep", action="store_true", help="auch ohne offene Oberfläche weiterlaufen")
     ap.add_argument("--check-update", action="store_true", help="nur nach Updates suchen und Ergebnis ausgeben")
     ap.add_argument("--selftest", metavar="DATEI", help="Paket prüfen, Ergebnis in DATEI schreiben")
+    ap.add_argument("--elevated", action="store_true", help="intern: Neustart mit Administratorrechten")
     ap.add_argument("--version", action="store_true")
     a = ap.parse_args()
 
@@ -119,6 +120,11 @@ def main():
     if a.selftest:
         selftest(a.selftest)
         return
+    if a.elevated:  # alte Instanz beendet sich gerade, kurz warten
+        for _ in range(40):
+            if not already_running(a.port):
+                break
+            time.sleep(0.5)
     if already_running(a.port):
         print("%s läuft bereits." % V.APP_NAME)
         return

@@ -182,7 +182,8 @@ $("#trimApply").onclick = async () => { try { const r = await api("/api/trim/app
 $("#trimCheck").onclick = async () => { const r = await api("/api/trim/check"); const l = $("#trimLsblk"); l.style.display = "block"; l.textContent = r.text + "\nNullen bei DISC-GRAN und DISC-MAX bedeuten: kein TRIM."; };
 
 /* ---------- Treiber ---------- */
-init.drivers = function () { drvScan(); };
+init.drivers = function () { drvScan(); if (INFO && INFO.windows && !INFO.admin) $("#elevBtn").hidden = false; };
+$("#elevBtn").onclick = async () => { try { await api("/api/system/elevate", {}); document.body.innerHTML = '<p style="padding:30px;font:18px sans-serif">Das Programm startet neu mit Administratorrechten ...</p>'; } catch (e) { alert(e.message); } };
 async function drvScan() {
   $("#drvGrid").innerHTML = '<div class="card">Prüfe ...</div>';
   try {
@@ -192,7 +193,11 @@ async function drvScan() {
     $$("#drvGrid [data-id]").forEach(b => b.onclick = () => repair(b.dataset.id));
   } catch (e) { $("#drvGrid").innerHTML = `<div class="card">${esc(e.message)}</div>`; }
 }
-async function repair(id) { const l = $("#drvLog"); l.style.display = "block"; l.textContent = "Läuft ..."; try { l.textContent = (await api("/api/drivers/repair", { id })).text; } catch (e) { l.textContent = "Fehler: " + e.message; } }
+async function repair(id) {
+  const l = $("#drvLog"); l.style.display = "block"; l.textContent = "Läuft ...";
+  try { l.textContent = (await api("/api/drivers/repair", { id })).text; }
+  catch (e) { l.textContent = "Fehler: " + e.message; if (/Administrator/.test(e.message) && INFO && INFO.windows) $("#elevBtn").hidden = false; }
+}
 $("#drvScan").onclick = drvScan; $("#drvRepairAll").onclick = () => repair(null);
 
 /* ---------- Updates ---------- */

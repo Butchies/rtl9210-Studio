@@ -2,7 +2,7 @@
 chcp 65001 >nul
 rem Baut Programm und Installer lokal. Braucht Python, Git und Inno Setup 6.
 cd /d "%~dp0"
-set VER=1.3.0
+set VER=1.2.0
 if not exist library\firmware (
   git clone --depth 1 https://github.com/bensuperpc/rtl9210 _lib || goto :fehler
   mkdir library

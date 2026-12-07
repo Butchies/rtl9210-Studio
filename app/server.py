@@ -89,7 +89,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/info":
             return self._json({"ok": True, "version": V.VERSION, "windows": core.IS_WIN, "daten": core.data_dir(),
                                "fw_repo": V.FW_REPO, "settings": core.load_settings(),
-                               "bibliothek": bool(core.lib_dir())})
+                               "bibliothek": bool(core.lib_dir()), "admin": core.is_admin()})
         if p == "/api/devices":
             return self._json(core.scan_devices())
         if p == "/api/firmware":
@@ -222,6 +222,9 @@ class Handler(BaseHTTPRequestHandler):
             s = core.load_settings()
             jid = core.start_job(core.install_app_update, st["asset"], st.get("sha"), bool(s["silent"]))
             return self._json({"ok": True, "job": jid})
+        if p == "/api/system/elevate":
+            core.relaunch_admin()
+            return self._json({"ok": True})
         if p == "/api/system/recheck":
             return self._json({"ok": True, "items": core.run_system_check()})
         if p == "/api/system/fix":

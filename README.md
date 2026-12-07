@@ -40,10 +40,10 @@ Der Auto-Updater lädt die schlanke Datei `RTL9210Studio-Update-x.y.z.exe` ohne 
 2. Trage in `app/version.py` bei `APP_REPO` dein Repo ein. Das ist optional, du kannst es auch später im Programm auf der Seite Updates eintragen.
 3. Ein Release erzeugst du mit einem Tag:
    ```
-   git tag v1.3.0
-   git push origin v1.3.0
+   git tag v1.2.0
+   git push origin v1.2.0
    ```
-4. Der Workflow `.github/workflows/release.yml` läuft dann auf GitHub, baut das Programm mit PyInstaller und den Installer mit Inno Setup und veröffentlicht `RTL9210Studio-Setup-1.3.0.exe` (voll) und `RTL9210Studio-Update-1.3.0.exe` (schlank), jeweils mit `.sha256`-Datei, als Release.
+4. Der Workflow `.github/workflows/release.yml` läuft dann auf GitHub, baut das Programm mit PyInstaller und den Installer mit Inno Setup und veröffentlicht `RTL9210Studio-Setup-1.2.0.exe` (voll) und `RTL9210Studio-Update-1.2.0.exe` (schlank), jeweils mit `.sha256`-Datei, als Release.
 5. Installierte Programme sehen das neue Release beim Start und alle 6 Stunden, zeigen ein Banner und installieren es auf Knopfdruck. Die Prüfsumme wird vorher verglichen.
 
 Lokal bauen geht mit `Bauen.bat`, dafür brauchst du Python, PyInstaller und [Inno Setup 6](https://jrsoftware.org/isinfo.php).

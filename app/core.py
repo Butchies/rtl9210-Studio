@@ -433,12 +433,24 @@ def list_dumps():
 KNOWN_PID = {"9210": "RTL9210", "9201": "RTL9201", "9220": "RTL9220", "9200": "RTL9200", "9211": "RTL9210"}
 
 
+def _oem():
+    """Zeichensatz der Windows-Konsole (Umlaute in pnputil/PowerShell-Ausgaben)."""
+    if IS_WIN:
+        try:
+            import ctypes
+            return "cp%d" % ctypes.windll.kernel32.GetOEMCP()
+        except Exception:  # noqa
+            return "cp850"
+    return "utf-8"
+
+
 def _run(cmd, timeout=20):
     try:
         p = subprocess.run(cmd, capture_output=True, timeout=timeout, creationflags=NO_WINDOW)
     except FileNotFoundError:
         return "", "Programm nicht gefunden: %s" % cmd[0], 127
-    return p.stdout.decode("utf-8", "replace"), p.stderr.decode("utf-8", "replace"), p.returncode
+    enc = _oem()
+    return p.stdout.decode(enc, "replace"), p.stderr.decode(enc, "replace"), p.returncode
 
 
 def scan_devices():
@@ -620,19 +632,39 @@ def driver_status():
 def driver_repair(instance_id=None):
     if not IS_WIN:
         raise RuntimeError("Nur unter Windows.")
+    if not is_admin():
+        raise PermissionError("Dafür brauchst du Administratorrechte. Klicke auf „Als Administrator neu starten“.")
     cmds = []
     if instance_id:
         if not re.fullmatch(r"[A-Za-z0-9_&\\.\-{}]+", instance_id):
             raise ValueError("Ungültige Geräte-ID.")
         cmds.append(["pnputil", "/restart-device", instance_id])
     cmds.append(["pnputil", "/scan-devices"])
-    lines = []
+    lines, denied = [], False
     for c in cmds:
         out, err, rc = _run(c, 60)
-        lines.append("%s -> Code %d\n%s%s" % (" ".join(c), rc, out.strip(), err.strip()))
-        if rc != 0 and "Administrator" in (out + err) or rc == 5:
-            lines.append("Hinweis: Programm als Administrator starten.")
+        text = (out + err).strip()
+        if rc == 5 or re.search(r"Zugriff verweigert|Access is denied", text, re.I):
+            denied = True
+        lines.append("%s -> Code %d\n%s" % (" ".join(c), rc, text))
+    if denied:
+        raise PermissionError("Windows verweigert den Zugriff. Starte das Programm als Administrator.\n" + "\n".join(lines))
     return "\n".join(lines)
+
+
+def relaunch_admin():
+    """Startet das Programm mit Administratorrechten neu (Windows fragt nach) und beendet dieses."""
+    if not IS_WIN:
+        raise RuntimeError("Nur unter Windows.")
+    import ctypes
+    if getattr(sys, "frozen", False):
+        exe, params = sys.executable, "--elevated"
+    else:
+        exe, params = sys.executable, '"%s" --elevated' % os.path.abspath(sys.argv[0])
+    r = ctypes.windll.shell32.ShellExecuteW(None, "runas", exe, params, None, 1)
+    if r <= 32:
+        raise RuntimeError("Der Neustart als Administrator wurde abgebrochen.")
+    threading.Timer(1.0, lambda: os._exit(0)).start()
 
 
 # ---------------------------------------------------------------- Updates
