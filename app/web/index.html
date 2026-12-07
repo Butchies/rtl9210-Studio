@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="token" content="__TOKEN__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTL9210 Studio</title>
+<style>
+/* Plan: Fenster mit Seitenleiste links, Inhalt rechts, animierter Wellenkopf. Einzelnes helles Blau-Weiß-Thema. */
+:root{--blue:#0b63e5;--blue-d:#0647a8;--blue-l:#e8f1ff;--ink:#0b1b33;--mute:#5b6b85;--line:#d6e2f5;--bg:#f4f8ff;--ok:#12a150;--warn:#d98a00;--bad:#d03a3a;--f-d:'Outfit',system-ui,sans-serif;--f-b:'Source Sans 3',system-ui,sans-serif;--f-m:'JetBrains Mono',ui-monospace,monospace;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:linear-gradient(160deg,#dcebff,#f4f8ff 55%,#fff);color:var(--ink);font:16px/1.45 var(--f-b);padding:16px}
+button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,.nav button:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+</head>
+<body>
+
+<style>
+.win{max-width:1120px;height:calc(100% - 0px);min-height:620px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(11,99,229,.18);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+.tb{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);font-family:var(--f-d);font-size:14px;color:var(--mute)}
+.tb .dots{margin-left:auto;display:flex;gap:6px}.tb .dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.tb .logo{width:18px;height:18px}
+.body{display:grid;grid-template-columns:210px 1fr;min-height:0}
+.side{background:var(--blue-d);background:linear-gradient(180deg,#0b63e5,#06388a);color:#fff;padding:14px 10px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.brand{font:700 20px var(--f-d);padding:6px 10px 14px;display:flex;align-items:center;gap:8px}
+.nav button{width:100%;text-align:left;background:none;border:0;color:#dbe8ff;padding:9px 12px;border-radius:9px;display:flex;align-items:center;gap:10px;transition:background .2s,transform .2s}
+.nav button:hover{background:rgba(255,255,255,.12);transform:translateX(3px)}
+.nav button[aria-current=true]{background:#fff;color:var(--blue-d);font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.side .ver{margin-top:auto;font-size:13px;color:#b9d0ff;padding:8px 10px}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.hero{position:relative;height:96px;background:linear-gradient(100deg,#0b63e5,#3b8bff);color:#fff;overflow:hidden;flex:none}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero .t{position:relative;padding:16px 22px}
+.hero h1{margin:0;font:600 24px var(--f-d);text-wrap:balance}.hero p{margin:2px 0 0;color:#e1ecff;font-size:14px}
+.hero .inst{position:absolute;right:16px;top:16px;background:#fff;color:var(--blue-d);border:0;border-radius:999px;padding:7px 14px;font-weight:600;transition:transform .2s}
+.hero .inst:hover{transform:scale(1.05)}
+.pages{flex:1;overflow:auto;padding:18px 22px}
+.pg{display:none;animation:rise .45s ease both}.pg.on{display:block}
+@keyframes rise{from{opacity:.0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.note{font-size:13px;color:var(--mute);margin:0 0 12px}
+@media (max-width:760px){.body{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto;padding:8px}.nav{display:flex;gap:4px}.nav button{white-space:nowrap}.brand,.side .ver{display:none}.pages{padding:14px 16px}}
+</style>
+
+<div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="win" id="win">
+  <div class="tb">
+    <div class="dots"><i style="background:#ff6b6b"></i><i style="background:#ffc14d"></i><i style="background:#3ddc84"></i></div>
+    <div class="addr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#12a150" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="addrTxt">http://127.0.0.1:9210</span><b>RTL9210 Studio</b></div>
+    <div class="srv"><i></i>Server läuft</div>
+  </div>
+  <div class="body">
+    <aside class="side">
+      <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h4M7 14h8"/></svg>RTL9210</div>
+      <nav class="nav" id="nav"></nav>
+      <div class="ver" id="verLabel">Version __VERSION__</div>
+    </aside>
+    <section class="main">
+      <div class="hero"><canvas id="wave"></canvas><canvas id="net"></canvas>
+        <div class="t"><h1 id="hTitle">Übersicht</h1><p id="hSub">Dein USB-NVMe-Gehäuse auf einen Blick</p></div>
+        <button class="inst" id="quitBtn">Beenden</button>
+      </div>
+      <style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;transition:box-shadow .2s,transform .2s}
+.card:hover{box-shadow:0 8px 24px rgba(11,99,229,.12);transform:translateY(-2px)}
+.card h3{margin:0 0 8px;font:600 17px var(--f-d)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:9px 16px;font-weight:600;transition:background .2s,transform .15s}
+.btn:hover{background:var(--blue-d)}.btn:active{transform:scale(.97)}
+.btn.sec{background:var(--blue-l);color:var(--blue-d)}.btn.sec:hover{background:#d3e5ff}
+.btn[disabled]{opacity:.5;cursor:default}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+.pill.ok{background:#dff5e8;color:var(--ok)}.pill.warn{background:#fff1d6;color:var(--warn)}.pill.bad{background:#fde3e3;color:var(--bad)}.pill.info{background:var(--blue-l);color:var(--blue-d)}
+.chip{width:120px;height:64px;margin:6px auto 12px;display:block}
+.chip .led{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:15px}.kv dt{color:var(--mute)}.kv dd{margin:0;font-family:var(--f-m);font-size:14px}
+.bar{height:10px;background:var(--blue-l);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0b63e5,#5aa2ff,#0b63e5);background-size:200% 100%;animation:slide 1.2s linear infinite;border-radius:99px;transition:width .3s}
+@keyframes slide{to{background-position:-200% 0}}
+.log{background:#0b1b33;color:#cfe1ff;font:13px/1.5 var(--f-m);border-radius:10px;padding:12px;height:150px;overflow:auto;margin-top:12px;white-space:pre-wrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+<style>
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}th{background:var(--blue-l);color:var(--blue-d);font-family:var(--f-d);font-weight:600}
+tbody tr{transition:background .15s}tbody tr:hover{background:#f3f8ff}tbody tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto;border-radius:12px}
+input[type=text],input[type=search],select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fff;min-width:0}
+</style>
+<style>
+.steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{counter-increment:s;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 52px;position:relative;transition:border-color .2s,background .2s}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:11px;width:28px;height:28px;border-radius:50%;background:var(--blue-l);color:var(--blue-d);display:grid;place-items:center;font:600 15px var(--f-d)}
+.steps li.done{background:#f0faf4;border-color:#bfe6cd}.steps li.done::before{content:"\2713";background:var(--ok);color:#fff}
+.steps label{display:flex;gap:10px;cursor:pointer}
+</style>
+<style>
+details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px}
+summary{cursor:pointer;font:600 17px var(--f-d)}details[open] summary{color:var(--blue-d);margin-bottom:8px}
+details p,details ol,details ul{margin:6px 0}
+</style>
+<div class="pages" id="pages">
+
+<!-- ÜBERSICHT -->
+<div class="pg on" id="p-home">
+  <div id="updBanner" class="banner" hidden></div>
+  <div class="grid">
+    <div class="card">
+      <h3>Gerät</h3>
+      <svg class="chip" viewBox="0 0 120 64" fill="none"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b8bff"/><stop offset="1" stop-color="#0647a8"/></linearGradient></defs><rect class="ring" x="12" y="8" width="96" height="48" rx="10" stroke="#5aa2ff" stroke-width="1.5" opacity=".6"/><rect x="14" y="10" width="92" height="44" rx="8" fill="#e8f1ff" stroke="#0b63e5" stroke-width="2"/><rect class="core" x="40" y="22" width="40" height="20" rx="3" fill="url(#cg)"/><g stroke="#0b63e5" stroke-width="2"><path d="M4 22h10M4 32h10M4 42h10M106 22h10M106 32h10M106 42h10"/></g><g class="flow" stroke="#5aa2ff" stroke-width="2"><path d="M4 22h10M4 32h10M4 42h10M106 22h10M106 32h10M106 42h10"/></g><circle class="led" cx="96" cy="18" r="3" fill="#12a150"/></svg>
+      <div id="devBox"><dl class="kv"><dt>Status</dt><dd>noch nicht gesucht</dd></dl></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="scanBtn">Gerät suchen</button></div>
+    </div>
+    <div class="card">
+      <h3>Schnellaktionen</h3>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <button class="btn sec" data-go="backup">Konfiguration sichern</button>
+        <button class="btn sec" data-go="firmware">Firmware vorbereiten</button>
+        <button class="btn sec" data-go="unbrick">Unbrick-Assistent</button>
+        <button class="btn sec" data-go="updates">Nach Updates suchen</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Sicherheitscheck</h3>
+      <div class="row" style="flex-direction:column;align-items:flex-start;gap:6px" id="checks"></div>
+      <p class="note" style="margin:10px 0 0">Flashen kann ein Gehäuse unbrauchbar machen. Alles auf eigenes Risiko.</p>
+    </div>
+  </div>
+</div>
+
+<!-- FIRMWARE -->
+<div class="pg" id="p-firmware">
+  <p class="note">Firmware und Konfigurationen kommen aus dem Repo <b id="fwRepoName"></b>. Quelle der Liste: <span id="fwSrc">...</span></p>
+  <div class="row" style="margin-bottom:10px"><label for="fwChip">Chip</label><select id="fwChip"></select><span class="note" style="margin:0">Das Realtek-Werkzeug muss am Ende selbst gestartet und bedient werden.</span></div>
+  <div class="tw fw"><table><thead><tr><th>Chip</th><th>Version</th><th>Hinweis</th><th></th></tr></thead><tbody id="fwBody"></tbody></table></div>
+  <div class="card" style="margin-top:14px">
+    <h3>Vorbereiten</h3>
+    <p id="fwSel" style="margin:0 0 10px">Noch keine Firmware gewählt.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <div><label for="fwCfgSearch">Konfiguration (.cfg) suchen</label><input type="search" id="fwCfgSearch" placeholder="zum Beispiel ugreen" style="width:100%;margin:4px 0"><select id="fwCfg" size="6" style="width:100%"></select></div>
+      <div class="row" style="flex-direction:column;align-items:flex-start">
+        <label for="fwDump">SERIAL aus eigenem Dump übernehmen</label><select id="fwDump" style="width:100%"><option value="">nicht ändern</option></select>
+        <label><input type="checkbox" id="fwIps" checked> DISK_IPS_THRES auskommentieren (empfohlen)</label>
+        <label><input type="checkbox" id="fwBackup"> Ich habe die Konfiguration meines Gehäuses gesichert</label>
+        <label><input type="checkbox" id="fwBare"> Ich habe das Laufwerk aus dem Gehäuse genommen</label>
+      </div>
+    </div>
+    <div class="bar" style="margin-top:12px"><i id="fwBar"></i></div>
+    <div class="log" id="fwLog">Bereit.</div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="fwGo" disabled>Vorbereiten</button><button class="btn sec" id="fwLaunch" disabled>Realtek-Werkzeug starten</button><button class="btn sec" id="fwFolder" disabled>Ordner öffnen</button></div>
+  </div>
+</div>
+
+<!-- KONFIGURATION -->
+<div class="pg" id="p-config">
+  <p class="note">Wähle eine Konfiguration aus dem Repo oder eine eigene Datei. Kommentare werden ins Deutsche übersetzt, die Einstellungen bleiben unverändert.</p>
+  <div class="row" style="margin-bottom:12px">
+    <select id="cfgList" aria-label="Konfiguration wählen" style="max-width:360px"></select>
+    <button class="btn" id="cfgLoad">Laden</button>
+    <input type="search" id="cfgSearch" placeholder="Variable suchen" aria-label="Variable suchen">
+    <button class="btn sec" id="cfgLow">Low-Power-Profil</button>
+  </div>
+  <div class="tw"><table><thead><tr><th>An</th><th>Variable</th><th>Wert</th><th>Bedeutung</th></tr></thead><tbody id="cfgBody"></tbody></table></div>
+  <div class="card" style="margin-top:14px">
+    <h3>Text der Datei</h3>
+    <textarea id="cfgText" rows="10" spellcheck="false" style="width:100%;font:13px/1.5 var(--f-m);border:1px solid var(--line);border-radius:8px;padding:10px"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn sec" id="cfgApply">Änderungen in den Text übernehmen</button><input type="text" id="cfgName" placeholder="Dateiname.cfg" aria-label="Dateiname"><button class="btn" id="cfgSave">Speichern</button></div>
+    <p class="note" id="cfgMsg" style="margin:10px 0 0"></p>
+  </div>
+</div>
+
+<!-- SICHERUNG -->
+<div class="pg" id="p-backup">
+  <div class="grid">
+    <div class="card"><h3>Dump sichern</h3>
+      <ol style="margin:0 0 10px;padding-left:20px"><li>Gehäuse anschließen, Realtek-Werkzeug starten.</li><li>Dort den Dump der Konfiguration speichern.</li><li>Die Datei hier importieren.</li></ol>
+      <input type="file" id="dumpFile" accept=".txt,.log,text/plain" aria-label="Dump-Datei">
+      <div class="row" style="margin-top:10px"><input type="text" id="dumpLabel" placeholder="Name, zum Beispiel Ugreen" aria-label="Name des Geräts"><button class="btn" id="dumpImport">Importieren</button></div>
+      <p class="note" id="dumpMsg" style="margin:10px 0 0"></p></div>
+    <div class="card"><h3>Meine Dumps</h3><ul id="dumpList" class="plain"></ul><div class="row" style="margin-top:10px"><button class="btn sec" id="openData">Datenordner öffnen</button></div></div>
+    <div class="card"><h3>Eigene Konfigurationen</h3><ul id="ownList" class="plain"></ul></div>
+    <div class="card"><h3>Dumps im Repo</h3><p class="note" style="margin-top:0">Als Vorlage für eigene Konfigurationen.</p><div class="log" id="repoDumps" style="height:140px"></div></div>
+  </div>
+</div>
+
+<!-- UNBRICK -->
+<div class="pg" id="p-unbrick">
+  <p class="note">Nur nötig, wenn das Gehäuse nach einem fehlgeschlagenen Flash nicht mehr erkannt wird. Hake die Schritte ab.</p>
+  <ol class="steps" id="ubSteps"></ol>
+  <p class="note" id="ubMsg" style="margin-top:12px"></p>
+</div>
+
+<!-- LINUX TRIM -->
+<div class="pg" id="p-trim">
+  <p class="note">Erzeugt die udev-Regel, damit TRIM über USB funktioniert (Linux, zum Beispiel Proxmox). Getestet laut Repo nur mit NVMe-Laufwerken.</p>
+  <div class="card">
+    <div class="row"><label for="prod">iProduct aus <code>lsusb -v</code></label><input type="text" id="prod" value="RTL9210CN" list="prodList"><datalist id="prodList"></datalist><button class="btn" id="trimBtn">Regel erzeugen</button></div>
+    <div class="log" id="trimOut" style="height:110px">Warte auf Eingabe.</div>
+    <div class="row" style="margin-top:12px"><button class="btn sec" id="trimApply">Regel anlegen (Linux, root)</button><button class="btn sec" id="trimCheck">TRIM prüfen (lsblk -D)</button></div>
+    <div class="log" id="trimLsblk" style="height:120px;display:none"></div>
+  </div>
+</div>
+
+<!-- TREIBER -->
+<div class="pg" id="p-drivers">
+  <p class="note">Windows nutzt für diese Gehäuse die eingebauten USB-Treiber. Hier prüfst du, ob sie sauber geladen sind, und kannst Geräte neu einlesen.</p>
+  <div class="row" style="margin-bottom:12px"><button class="btn" id="drvScan">Treiber prüfen</button><button class="btn sec" id="drvRepairAll">Hardware neu einlesen</button></div>
+  <div class="grid" id="drvGrid"></div>
+  <div class="log" id="drvLog" style="display:none"></div>
+</div>
+
+<!-- UPDATES -->
+<div class="pg" id="p-updates">
+  <div class="grid">
+    <div class="card"><h3>Programm-Updates</h3>
+      <dl class="kv"><dt>Installiert</dt><dd id="curV">-</dd><dt>Neueste</dt><dd id="newV">unbekannt</dd><dt>Quelle</dt><dd>GitHub Releases</dd></dl>
+      <label for="updRepo" style="display:block;margin-top:12px">Dein Repo (Besitzer/Name)</label>
+      <div class="row"><input type="text" id="updRepo" placeholder="meinname/rtl9210-studio" style="flex:1;min-width:0"><button class="btn sec" id="updSaveRepo">Speichern</button></div>
+      <div class="bar" style="margin-top:12px"><i id="upBar"></i></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="upCheck">Jetzt prüfen</button><button class="btn sec" id="upInstall" disabled>Update installieren</button></div>
+      <p class="note" id="upMsg" style="margin-top:10px"></p></div>
+    <div class="card"><h3>Firmware-Repo</h3>
+      <p style="margin:0 0 8px">Meldet neue Versionen im Repo <b id="fwRepo2"></b>.</p>
+      <p class="note" id="fwUpd" style="margin:0 0 10px"></p>
+      <button class="btn sec" id="fwSeen">Als gesehen markieren</button></div>
+    <div class="card"><h3>Einstellungen</h3>
+      <div class="row" style="flex-direction:column;align-items:flex-start;gap:10px">
+        <label><input type="checkbox" id="optAuto"> Beim Start und alle 6 Stunden automatisch prüfen</label>
+        <label><input type="checkbox" id="optFw"> Auch neue Firmware im rtl9210-Repo melden</label>
+        <label><input type="checkbox" id="optSilent"> Updates still im Hintergrund installieren</label>
+        <label><input type="checkbox" id="optDe"> Original-cfg-Kommentare ins Deutsche übersetzen</label>
+      </div></div>
+  </div>
+</div>
+
+<!-- DOKU -->
+<div class="pg" id="p-docs">
+  <div class="row" style="margin-bottom:12px"><button class="btn" data-doc="manual">Anleitung</button><button class="btn sec" data-doc="readme">Repo-README auf Deutsch</button></div>
+  <div class="card md" id="docBox">Lädt ...</div>
+</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style>
+/* Politur: Aurora-Hintergrund, Glas, Glanz, Datenfluss */
+.aur{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(160deg,#e3eeff,#fff 70%)}
+.aur i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 18s ease-in-out infinite alternate}
+.aur i:nth-child(1){width:520px;height:520px;background:#5aa2ff;left:-140px;top:-120px}
+.aur i:nth-child(2){width:460px;height:460px;background:#a9d0ff;right:-120px;top:18%;animation-duration:23s}
+.aur i:nth-child(3){width:440px;height:440px;background:#2f7bff;left:38%;bottom:-200px;opacity:.35;animation-duration:27s}
+@keyframes drift{to{transform:translate(90px,60px) scale(1.18)}}
+.win{background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 80px rgba(11,99,229,.25),0 0 0 1px rgba(11,99,229,.08);animation:rise .7s ease both}
+.tb{background:rgba(244,248,255,.9);gap:14px}.tb .dots{margin-left:0;order:-1}.tb .dots i{width:12px;height:12px}
+.addr{flex:1;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:14px;color:var(--ink);min-width:0}
+.addr span{font-family:var(--f-m);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.addr b{margin-left:auto;font:600 13px var(--f-d);color:var(--blue);white-space:nowrap}
+.srv{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ok);white-space:nowrap}
+.srv i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(18,161,80,.6);animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 9px rgba(18,161,80,0)}100%{box-shadow:0 0 0 0 rgba(18,161,80,0)}}
+@media (max-width:760px){.addr b,.srv{display:none}}
+.side{background:linear-gradient(180deg,#0b63e5,#0647a8,#0b63e5);background-size:100% 300%;animation:sideflow 12s ease-in-out infinite alternate}
+@keyframes sideflow{to{background-position:0 100%}}
+.nav button[aria-current=true]{box-shadow:0 6px 18px rgba(0,30,90,.35);transform:translateX(4px)}
+.brand svg{animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px) rotate(-4deg)}}
+.hero{height:112px;background:linear-gradient(100deg,#0647a8,#0b63e5 45%,#4d9bff);background-size:200% 100%;animation:heroflow 10s ease-in-out infinite alternate}
+@keyframes heroflow{to{background-position:100% 0}}
+.hero h1{font-size:28px;text-shadow:0 2px 14px rgba(0,30,90,.35)}
+.pages{background:transparent}
+.card{background:rgba(255,255,255,.82);position:relative;overflow:hidden;border-color:rgba(11,99,229,.14)}
+.card::after{content:"";position:absolute;top:0;left:-70%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);transition:left .8s;pointer-events:none}
+.card:hover{box-shadow:0 14px 34px rgba(11,99,229,.22);transform:translateY(-4px)}.card:hover::after{left:140%}
+.pg.on .card,.pg.on .steps li,.pg.on details{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.pg.on .card:nth-child(2),.pg.on .steps li:nth-child(2),.pg.on details:nth-child(2){animation-delay:.08s}
+.pg.on .card:nth-child(3),.pg.on .steps li:nth-child(3),.pg.on details:nth-child(3){animation-delay:.16s}
+.pg.on .steps li:nth-child(n+4),.pg.on details:nth-child(n+4){animation-delay:.24s}
+.btn{background:linear-gradient(135deg,#0b63e5,#3b8bff);box-shadow:0 6px 16px rgba(11,99,229,.35);position:relative;overflow:hidden}
+.btn:hover{background:linear-gradient(135deg,#0647a8,#0b63e5);box-shadow:0 8px 22px rgba(11,99,229,.45)}
+.btn::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg)}
+.btn:hover::after{left:140%;transition:left .6s}
+.btn.sec{background:var(--blue-l);box-shadow:none;color:var(--blue-d)}.btn.sec:hover{background:#d3e5ff;box-shadow:none}
+.chip{width:150px;height:80px;filter:drop-shadow(0 8px 14px rgba(11,99,229,.3));animation:bob 4s ease-in-out infinite}
+.chip .ring{animation:ringp 2.4s ease-in-out infinite;transform-origin:60px 32px}
+@keyframes ringp{50%{opacity:.1;transform:scale(1.08)}}
+.chip .core{animation:corep 2s ease-in-out infinite}@keyframes corep{50%{opacity:.7}}
+.chip .flow path{stroke-dasharray:3 7;animation:flow .8s linear infinite}@keyframes flow{to{stroke-dashoffset:-20}}
+.pill.ok::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;animation:ping 1.8s infinite}
+tbody tr:hover{background:#eaf3ff;transform:scale(1.005)}
+#net{pointer-events:auto}
+</style>
+<script>
+(function(){const c=document.getElementById('net'),x=c.getContext('2d'),h=c.parentElement;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let P=[],m={x:-99,y:-99};
+function fit(){c.width=c.clientWidth;c.height=c.clientHeight;P=Array.from({length:Math.max(18,c.width/38|0)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5}))}fit();addEventListener('resize',fit);
+h.addEventListener('mousemove',e=>{const r=c.getBoundingClientRect();m.x=e.clientX-r.left;m.y=e.clientY-r.top});h.addEventListener('mouseleave',()=>m={x:-99,y:-99});
+function d(){x.clearRect(0,0,c.width,c.height);P.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>c.width)p.vx*=-1;if(p.y<0||p.y>c.height)p.vy*=-1;x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(p.x,p.y,2,0,7);x.fill();
+for(let j=i+1;j<P.length;j++){const q=P[j],dd=Math.hypot(p.x-q.x,p.y-q.y);if(dd<90){x.strokeStyle=`rgba(255,255,255,${.35*(1-dd/90)})`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}
+const dm=Math.hypot(p.x-m.x,p.y-m.y);if(dm<120){x.strokeStyle=`rgba(255,255,255,${.7*(1-dm/120)})`;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(m.x,m.y);x.stroke()}});if(!still)requestAnimationFrame(d)}d()})();
+</script>
+<style>
+.banner{background:linear-gradient(100deg,#fff7e0,#fff);border:1px solid #f1d38a;border-radius:12px;padding:10px 14px;margin-bottom:14px;color:#6b4a00;animation:rise .5s both}
+.banner a{color:var(--blue-d);font-weight:600}
+ul.plain{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}
+ul.plain li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
+.md h2,.md h3,.md h4,.md h5{font-family:var(--f-d);margin:18px 0 8px;text-wrap:balance}.md h2{font-size:24px;margin-top:4px}
+.md p,.md li{max-width:78ch}.md pre{background:#0b1b33;color:#cfe1ff;font:13px/1.5 var(--f-m);border-radius:10px;padding:12px;overflow:auto}
+.md code{background:var(--blue-l);border-radius:5px;padding:1px 5px;font-family:var(--f-m);font-size:.92em}.md table{font-size:14px;margin:8px 0}
+.md a{color:var(--blue)}
+label{cursor:pointer}textarea{background:#fff}
+.kv .pill{font-family:var(--f-b)}.tw.fw{max-height:330px;overflow:auto}.tw.fw thead th{position:sticky;top:0}
+</style>
+<script src="app.js"></script>
+</body>
+</html>

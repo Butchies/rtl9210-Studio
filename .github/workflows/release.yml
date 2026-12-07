@@ -1,0 +1,63 @@
+name: Release bauen
+
+# Ein neues Release entsteht, sobald du ein Tag wie v1.0.1 pushst.
+# Der Auto-Updater im Programm erkennt dieses Release und bietet das Update an.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versionsnummer ohne v, zum Beispiel 1.0.1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version bestimmen
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") { $v = "${{ github.event.inputs.version }}" } else { $v = "${{ github.ref_name }}".TrimStart("v") }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Ungültige Version: $v" }
+          "APP_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          (Get-Content app/version.py) -replace 'VERSION = ".*"', "VERSION = `"$v`"" | Set-Content app/version.py -Encoding utf8
+
+      - name: Selbsttests
+        run: python tests_core.py
+
+      - name: Programm bauen
+        run: |
+          python -m pip install pyinstaller
+          pyinstaller --noconfirm --noconsole --onedir --name RTL9210Studio --icon assets/icon.ico --paths app --add-data "app/web;web" --add-data "app/docs;docs" --add-data "app/data;data" app/main.py
+
+      - name: Installer bauen
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:APP_VERSION" installer\RTL9210Studio.iss
+
+      - name: Prüfsumme erzeugen
+        shell: pwsh
+        run: |
+          $f = "dist\RTL9210Studio-Setup-$env:APP_VERSION.exe"
+          $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+          "$h  RTL9210Studio-Setup-$env:APP_VERSION.exe" | Out-File "$f.sha256" -Encoding ascii
+
+      - name: Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: RTL9210 Studio ${{ env.APP_VERSION }}
+          generate_release_notes: true
+          files: |
+            dist/RTL9210Studio-Setup-${{ env.APP_VERSION }}.exe
+            dist/RTL9210Studio-Setup-${{ env.APP_VERSION }}.exe.sha256
