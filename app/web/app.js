@@ -44,7 +44,6 @@ function fail(el, e) { el.textContent = "Fehler: " + e.message; }
 /* ---------- Start ---------- */
 let INFO = null;
 (async function start() {
-  $("#addrTxt").textContent = location.origin;
   INFO = await api("/api/info");
   $("#fwRepoName").textContent = INFO.fw_repo; $("#fwRepo2").textContent = INFO.fw_repo;
   go("home"); scan(); refreshChecks(); pollUpdates();
@@ -245,3 +244,13 @@ function md(src) {
 async function showDoc(k) { try { const r = await api("/api/docs/" + k); $("#docBox").innerHTML = md(r.text); } catch (e) { $("#docBox").textContent = e.message; } }
 init.docs = () => showDoc("manual");
 $$("[data-doc]").forEach(b => b.onclick = () => { $$("[data-doc]").forEach(x => x.className = "btn sec"); b.className = "btn"; showDoc(b.dataset.doc); });
+
+/* Links in den Standardbrowser, nicht im Programmfenster öffnen */
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href^='http']");
+  if (!a) return;
+  e.preventDefault();
+  api("/api/open-url", { url: a.href }).catch(() => { });
+});
+
+window.addEventListener("pywebviewready", () => document.documentElement.classList.add("native"));

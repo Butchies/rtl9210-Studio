@@ -1,8 +1,8 @@
 # RTL9210 Studio
 
-Deutsche Weboberfläche für Gehäuse mit den Realtek-Chips RTL9210, RTL9210B, RTL9210C(N) und RTL9220. Sie arbeitet mit Firmware, Konfigurationen und Dumps aus dem Repo [bensuperpc/rtl9210](https://github.com/bensuperpc/rtl9210).
+Eigenständiges Programm mit deutscher Oberfläche für Gehäuse mit den Realtek-Chips RTL9210, RTL9210B, RTL9210C(N) und RTL9220. Sie arbeitet mit Firmware, Konfigurationen und Dumps aus dem Repo [bensuperpc/rtl9210](https://github.com/bensuperpc/rtl9210).
 
-Das Programm startet einen lokalen Server (nur 127.0.0.1, Port 9210) und öffnet die Oberfläche im Browser. Es braucht nur Python 3.9 oder neuer und keine weiteren Pakete.
+Das Programm öffnet ein eigenes Fenster, keinen Browser. Die Oberfläche läuft darin über einen internen Server, der nur auf 127.0.0.1 hört. Als installiertes Programm braucht es nichts weiter (die Fensterkomponente WebView2 richtet der Installer bei Bedarf ein). Ohne WebView2 öffnet es die Oberfläche ersatzweise im Browser.
 
 ## Was das Programm kann
 
@@ -32,7 +32,7 @@ Der Auto-Updater lädt die schlanke Datei `RTL9210Studio-Update-x.y.z.exe` ohne 
 
 ## Starten ohne Installation
 
-`Start.bat` doppelklicken (Windows) oder `python app/main.py` (Linux). Mit `--no-browser` öffnet sich kein Browser, mit `--check-update` prüft es nur auf Updates.
+`Start.bat` doppelklicken (Windows) oder `python app/main.py` (Python 3.9+ und `pip install pywebview`). Mit `--browser` zeigt es die Oberfläche im Browser statt im eigenen Fenster, mit `--no-browser` startet nur der Server, mit `--check-update` prüft es nur auf Updates, mit `--selftest DATEI` prüft es sich selbst.
 
 ## Installer und Auto-Updater einrichten
 
@@ -40,10 +40,10 @@ Der Auto-Updater lädt die schlanke Datei `RTL9210Studio-Update-x.y.z.exe` ohne 
 2. Trage in `app/version.py` bei `APP_REPO` dein Repo ein. Das ist optional, du kannst es auch später im Programm auf der Seite Updates eintragen.
 3. Ein Release erzeugst du mit einem Tag:
    ```
-   git tag v1.1.0
-   git push origin v1.1.0
+   git tag v1.2.0
+   git push origin v1.2.0
    ```
-4. Der Workflow `.github/workflows/release.yml` läuft dann auf GitHub, baut das Programm mit PyInstaller und den Installer mit Inno Setup und veröffentlicht `RTL9210Studio-Setup-1.1.0.exe` (voll) und `RTL9210Studio-Update-1.1.0.exe` (schlank), jeweils mit `.sha256`-Datei, als Release.
+4. Der Workflow `.github/workflows/release.yml` läuft dann auf GitHub, baut das Programm mit PyInstaller und den Installer mit Inno Setup und veröffentlicht `RTL9210Studio-Setup-1.2.0.exe` (voll) und `RTL9210Studio-Update-1.2.0.exe` (schlank), jeweils mit `.sha256`-Datei, als Release.
 5. Installierte Programme sehen das neue Release beim Start und alle 6 Stunden, zeigen ein Banner und installieren es auf Knopfdruck. Die Prüfsumme wird vorher verglichen.
 
 Lokal bauen geht mit `Bauen.bat`, dafür brauchst du Python, PyInstaller und [Inno Setup 6](https://jrsoftware.org/isinfo.php).
@@ -53,7 +53,7 @@ Der Installer ist deutsch, legt Startmenü und optional Desktop-Symbol und Autos
 ## Aufbau
 
 ```
-app/main.py        Start, Argumente, Browser öffnen
+app/main.py        Start, Programmfenster (pywebview), Selbsttest
 app/server.py      lokaler Webserver und API
 app/core.py        Funktionen (Geräte, Firmware, cfg, Dumps, Updates)
 app/de.py          deutsche cfg-Beschreibungen und Kommentar-Übersetzung

@@ -1,6 +1,6 @@
 # Anleitung zu RTL9210 Studio
 
-RTL9210 Studio hilft dir bei Gehäusen mit den Realtek-Chips RTL9210, RTL9210B, RTL9210C(N) und RTL9220. Es bereitet Firmware und Konfigurationen vor, sichert deine Einstellungen und führt dich durch die Rettung eines defekten Gehäuses. Die Oberfläche läuft im Browser, der Server dazu läuft nur auf deinem eigenen Rechner (127.0.0.1).
+RTL9210 Studio hilft dir bei Gehäusen mit den Realtek-Chips RTL9210, RTL9210B, RTL9210C(N) und RTL9220. Es bereitet Firmware und Konfigurationen vor, sichert deine Einstellungen und führt dich durch die Rettung eines defekten Gehäuses. Das Programm hat ein eigenes Fenster, ein Browser wird nicht gebraucht. Intern läuft ein Server nur auf deinem Rechner (127.0.0.1).
 
 **Wichtig:** Das eigentliche Flashen macht das Realtek-Werkzeug UTHSB_MPtool. Es ist ein fremdes Windows-Programm und lässt sich nicht automatisch bedienen. RTL9210 Studio bereitet alles vor und startet es, den Flash-Knopf drückst du selbst. Flashen kann ein Gehäuse unbrauchbar machen. Alles geschieht auf eigenes Risiko.
 
@@ -8,10 +8,11 @@ RTL9210 Studio hilft dir bei Gehäusen mit den Realtek-Chips RTL9210, RTL9210B, 
 
 1. `RTL9210Studio-Setup-x.y.z.exe` starten und den Schritten folgen. Sie enthält alles Nötige, auch die Firmware-Bibliothek, und läuft ohne Internet.
 2. Im Installer lassen sich Desktop-Symbol, Autostart und der automatische Update-Check wählen.
-3. Nach der Installation öffnet sich der Browser mit der Oberfläche unter `http://127.0.0.1:9210`.
-4. Schließt du das Browserfenster, beendet sich das Programm nach etwa zwei Minuten von selbst. Mit dem Knopf **Beenden** oben rechts geht es sofort.
+3. Nach der Installation öffnet sich das Programmfenster. Der Installer richtet dafür bei Bedarf die Microsoft-Komponente WebView2 ein.
+4. Wenn du das Fenster schließt, beendet sich das Programm. Der Knopf **Beenden** oben rechts macht dasselbe.
+5. Sollte WebView2 fehlen, öffnet sich die Oberfläche ersatzweise im Browser.
 
-Ohne Installation: Python 3.9 oder neuer installieren und `Start.bat` ausführen.
+Ohne Installation: Python 3.9 oder neuer installieren und `Start.bat` ausführen (installiert pywebview selbst).
 
 ## 2. Übersicht
 

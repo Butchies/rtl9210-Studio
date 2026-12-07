@@ -48,9 +48,9 @@ button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,sele
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="win" id="win">
   <div class="tb">
-    <div class="dots"><i style="background:#ff6b6b"></i><i style="background:#ffc14d"></i><i style="background:#3ddc84"></i></div>
-    <div class="addr"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#12a150" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span id="addrTxt">http://127.0.0.1:9210</span><b>RTL9210 Studio</b></div>
-    <div class="srv"><i></i>Server läuft</div>
+    <svg class="logo" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b63e5" stroke-width="2"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h4M7 14h8"/></svg>
+    <b>RTL9210 Studio</b><span class="tbv">Version __VERSION__</span>
+    <div class="srv"><i></i>bereit</div>
   </div>
   <div class="body">
     <aside class="side">
@@ -257,6 +257,7 @@ details p,details ol,details ul{margin:6px 0}
 @keyframes drift{to{transform:translate(90px,60px) scale(1.18)}}
 .win{background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 80px rgba(11,99,229,.25),0 0 0 1px rgba(11,99,229,.08);animation:rise .7s ease both}
 .tb{background:rgba(244,248,255,.9);gap:14px}.tb .dots{margin-left:0;order:-1}.tb .dots i{width:12px;height:12px}
+.tbv{color:var(--mute);font-size:13px}.tb .srv{margin-left:auto}
 .addr{flex:1;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:14px;color:var(--ink);min-width:0}
 .addr span{font-family:var(--f-m);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.addr b{margin-left:auto;font:600 13px var(--f-d);color:var(--blue);white-space:nowrap}
 .srv{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ok);white-space:nowrap}
@@ -310,6 +311,8 @@ ul.plain li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap
 .md code{background:var(--blue-l);border-radius:5px;padding:1px 5px;font-family:var(--f-m);font-size:.92em}.md table{font-size:14px;margin:8px 0}
 .md a{color:var(--blue)}
 label{cursor:pointer}textarea{background:#fff}
+/* Im eigenen Programmfenster: Fenster füllen, Titelleiste des Systems nutzen */
+.native body{padding:0}.native .win{max-width:none;border-radius:0;border:0;box-shadow:none;min-height:0}.native .tb{display:none}.native .aur{display:none}
 .kv .pill{font-family:var(--f-b)}.tw.fw{max-height:330px;overflow:auto}.tw.fw thead th{position:sticky;top:0}
 </style>
 <script src="app.js"></script>

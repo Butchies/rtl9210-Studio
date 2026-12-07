@@ -41,10 +41,10 @@ for bad in ["../x", "", ".hidden", "a/b", "x\\y"]:
 assert core.valid_repo("a/b") and not core.valid_repo("a b/c") and core.valid_repo("", True)
 # Updater mit nachgebauter GitHub-Antwort
 core.save_settings({"update_repo": "me/app"})
-core._fetch_release = lambda repo: {"tag_name": "v1.2.0", "html_url": "u", "body": "n", "assets": [
-    {"name": "RTL9210Studio-Setup-1.2.0.exe", "browser_download_url": "https://github.com/me/app/releases/download/v1.2.0/RTL9210Studio-Setup-1.2.0.exe"},
-    {"name": "RTL9210Studio-Setup-1.2.0.exe.sha256", "browser_download_url": "https://github.com/me/app/releases/download/v1.2.0/x.sha256"}]}
-st = core.check_app_update(); assert st["state"] == "neu" and st["latest"] == "1.2.0" and st["sha"], st
+core._fetch_release = lambda repo: {"tag_name": "v9.0.0", "html_url": "u", "body": "n", "assets": [
+    {"name": "RTL9210Studio-Setup-9.0.0.exe", "browser_download_url": "https://github.com/me/app/releases/download/v9.0.0/RTL9210Studio-Setup-9.0.0.exe"},
+    {"name": "RTL9210Studio-Setup-9.0.0.exe.sha256", "browser_download_url": "https://github.com/me/app/releases/download/v9.0.0/x.sha256"}]}
+st = core.check_app_update(); assert st["state"] == "neu" and st["latest"] == "9.0.0" and st["sha"], st
 core._fetch_release = lambda repo: {"tag_name": "v1.0.0", "assets": []}
 assert core.check_app_update()["state"] == "aktuell"
 # Update-Installation: falsche Prüfsumme bricht ab, fremder Host wird abgelehnt

@@ -218,6 +218,13 @@ class Handler(BaseHTTPRequestHandler):
             s = core.load_settings()
             jid = core.start_job(core.install_app_update, st["asset"], st.get("sha"), bool(s["silent"]))
             return self._json({"ok": True, "job": jid})
+        if p == "/api/open-url":
+            u = str(b.get("url", ""))
+            if not u.startswith("https://") or len(u) > 500:
+                raise ValueError("Nur https-Links erlaubt.")
+            import webbrowser
+            webbrowser.open(u)
+            return self._json({"ok": True})
         if p == "/api/quit":
             threading.Timer(0.5, lambda: os._exit(0)).start()
             return self._json({"ok": True})

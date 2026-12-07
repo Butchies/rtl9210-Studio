@@ -53,8 +53,21 @@ jobs:
 
       - name: Programm bauen
         run: |
-          python -m pip install pyinstaller
-          pyinstaller --noconfirm --noconsole --onedir --name RTL9210Studio --icon assets/icon.ico --paths app --add-data "app/web;web" --add-data "app/docs;docs" --add-data "app/data;data" app/main.py
+          python -m pip install pyinstaller pywebview
+          pyinstaller --noconfirm --noconsole --onedir --name RTL9210Studio --icon assets/icon.ico --paths app --collect-submodules webview --hidden-import webview.platforms.edgechromium --add-data "app/web;web" --add-data "app/docs;docs" --add-data "app/data;data" app/main.py
+
+      - name: Fertiges Programm prüfen (ohne Fenster)
+        shell: pwsh
+        run: |
+          $p = Start-Process "dist\RTL9210Studio\RTL9210Studio.exe" -ArgumentList "--selftest","selftest.txt" -Wait -PassThru
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { throw "Selbsttest des Pakets fehlgeschlagen" }
+
+      - name: WebView2-Einrichter holen
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile assets\MicrosoftEdgeWebview2Setup.exe
+          if ((Get-Item assets\MicrosoftEdgeWebview2Setup.exe).Length -lt 500000) { throw "WebView2-Einrichter unvollständig" }
 
       - name: Installer bauen (vollständig und schlank)
         run: |

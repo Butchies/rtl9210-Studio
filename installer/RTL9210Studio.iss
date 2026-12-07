@@ -44,6 +44,7 @@ Name: "usbcheck"; Description: "USB-Treiber prüfen und Hardware neu einlesen (n
 [Files]
 Source: "..\dist\RTL9210Studio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 #ifndef Lite
+Source: "..\assets\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 ; Firmware-Bibliothek: firmware, configure, dump, tools aus bensuperpc/rtl9210 (wird vom Workflow in library\ gelegt)
 Source: "..\library\*"; DestDir: "{app}\library"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
@@ -58,8 +59,28 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{sys}\pnputil.exe"; Parameters: "/scan-devices"; Flags: runhidden waituntilterminated; StatusMsg: "USB-Geräte werden neu eingelesen ..."; Tasks: usbcheck
+#ifndef Lite
+Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Fensterkomponente (WebView2) wird eingerichtet ..."; Check: NeedsWebView2; Flags: waituntilterminated
+#endif
 Filename: "{app}\{#AppExe}"; Description: "{#AppName} jetzt starten"; Flags: nowait postinstall skipifsilent
 ; Bei stillen Updates (/SILENT) startet das Programm über RestartApplications wieder.
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
+
+[Code]
+function WebView2Version(Root: Integer; const SubKey: String): String;
+begin
+  if not RegQueryStringValue(Root, SubKey, 'pv', Result) then Result := '';
+end;
+
+function NeedsWebView2: Boolean;
+var
+  K, V: String;
+begin
+  K := 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  V := WebView2Version(HKLM32, K);
+  if (V = '') or (V = '0.0.0.0') then
+    V := WebView2Version(HKCU, K);
+  Result := (V = '') or (V = '0.0.0.0');
+end;
