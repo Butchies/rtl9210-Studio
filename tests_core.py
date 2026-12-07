@@ -63,4 +63,14 @@ r = core.install_app_update(lambda *a: None, "https://github.com/me/app/x.exe", 
 items = core.system_check()
 assert items and all(i["level"] in ("ok", "warn", "bad") and i["name"] and i["detail"] for i in items)
 assert [i for i in items if i["id"] == "dateien"][0]["level"] == "ok"
+assert core.chip_family("RTL9210C") == "RTL9210C(N)" and core.chip_family("PROD_RTL9210B") == "RTL9210B"
+assert core.chip_family("RTL9220VA") == "RTL9220" and core.chip_family("") == ""
+assert core.fw_fit("RTL9210B", "RTL9210C(N)")[0] == "bad"
+assert core.fw_fit("RTL9210C(N)", "RTL9210C(N)")[0] == "ok"
+assert core.fw_fit("RTL9210B", "")[0] == "unk"
+_r = core.list_firmware("RTL9210C(N)")
+assert any(i.get("empfohlen") and i["chip"] == "RTL9210C(N)" for i in _r["items"]), "C-Firmware muss empfohlen sein"
+assert _r["items"][0]["fit"] == "ok"
+_b = core.list_firmware("RTL9210B")
+assert [i for i in _b["items"] if i.get("empfohlen")][0]["version"] != "1.32.87.082923"
 print("Alle Tests bestanden")

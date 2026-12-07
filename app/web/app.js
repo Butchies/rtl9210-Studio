@@ -21,8 +21,8 @@ async function job(id, onLog) {
 }
 
 /* ---------- Navigation ---------- */
-const ico = { home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', firmware: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>', config: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', backup: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', unbrick: '<path d="M14 6l4 4-9 9H5v-4zM12 8l4 4"/>', trim: '<path d="M4 17l5-5 4 4 7-8M15 8h5v5"/>', drivers: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', updates: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>', docs: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>' };
-const pages = [["home", "Übersicht", "Dein USB-NVMe-Gehäuse auf einen Blick"], ["firmware", "Firmware", "Version wählen und das Flashen vorbereiten"], ["config", "Konfiguration", "Die .cfg-Variablen bearbeiten"], ["backup", "Sicherung", "Dumps und eigene Konfigurationen"], ["unbrick", "Unbrick", "Geführte Rettung für Gehäuse ohne Erkennung"], ["trim", "Linux TRIM", "udev-Regel für TRIM über USB"], ["drivers", "Treiber", "USB-Treiber prüfen und Geräte neu einlesen"], ["updates", "Updates", "Automatisch bei neuem GitHub-Release"], ["docs", "Anleitung", "Schritt für Schritt, alles auf Deutsch"]];
+const ico = { home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', firmware: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>', config: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>', backup: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>', unbrick: '<path d="M14 6l4 4-9 9H5v-4zM12 8l4 4"/>', trim: '<path d="M4 17l5-5 4 4 7-8M15 8h5v5"/>', drivers: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', updates: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>', assist: '<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/>', docs: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>' };
+const pages = [["home", "Übersicht", "Dein USB-NVMe-Gehäuse auf einen Blick"], ["assist", "Assistent", "Geführt durch alles, mit allen Funktionen"], ["firmware", "Firmware", "Version wählen und das Flashen vorbereiten"], ["config", "Konfiguration", "Die .cfg-Variablen bearbeiten"], ["backup", "Sicherung", "Dumps und eigene Konfigurationen"], ["unbrick", "Unbrick", "Geführte Rettung für Gehäuse ohne Erkennung"], ["trim", "Linux TRIM", "udev-Regel für TRIM über USB"], ["drivers", "Treiber", "USB-Treiber prüfen und Geräte neu einlesen"], ["updates", "Updates", "Automatisch bei neuem GitHub-Release"], ["docs", "Anleitung", "Schritt für Schritt, alles auf Deutsch"]];
 const loaded = {};
 pages.forEach(([id, t]) => {
   const b = document.createElement("button"); b.dataset.id = id;
@@ -56,6 +56,7 @@ async function scan() {
   const b = $("#scanBtn"); b.disabled = true; b.textContent = "Suche läuft ...";
   try {
     const r = await api("/api/devices");
+    S.dev = (r.devices || [])[0] || null; S.fam = S.dev ? (S.dev.familie || "") : "";
     if (!r.ok) $("#devBox").innerHTML = `<dl class="kv"><dt>Status</dt><dd>${esc(r.meldung)}</dd></dl>`;
     else if (!r.devices.length) $("#devBox").innerHTML = `<dl class="kv"><dt>Status</dt><dd>${pill("kein Gerät", "warn")}</dd></dl><p class="note" style="margin:8px 0 0">Kein Realtek-Gehäuse gefunden. Anschließen und erneut suchen.</p>`;
     else $("#devBox").innerHTML = r.devices.map(d => `<dl class="kv"><dt>Status</dt><dd>${pill(d.status === "OK" ? "verbunden" : d.status || "verbunden", "ok")}</dd><dt>Chip</dt><dd>${esc(d.chip)}</dd><dt>Name</dt><dd>${esc(d.name)}</dd>${d.pid ? `<dt>VID:PID</dt><dd>${esc(d.vid)}:${esc(d.pid)}</dd>` : ""}${d.serial ? `<dt>Seriennr.</dt><dd>${esc(d.serial)}</dd>` : ""}</dl>`).join("<hr>") + `<p class="note" style="margin:8px 0 0">Die Firmware-Version liest das Realtek-Werkzeug aus.</p>`;
@@ -71,12 +72,13 @@ async function refreshChecks() {
 function banner(html) { const b = $("#updBanner"); b.hidden = !html; b.innerHTML = html || ""; }
 
 /* ---------- Firmware ---------- */
+const S = { dev: null, fam: "", fw: null, prepared: null };
 let FW = [], fwChosen = null, cfgAll = [], tool = null, workDir = null;
 
 var init = {};
 init.firmware = async function () {
   try {
-    const r = await api("/api/firmware"); FW = r.items; $("#fwSrc").textContent = r.quelle;
+    const r = await api("/api/firmware?familie=" + encodeURIComponent(S.fam)); FW = r.items; $("#fwSrc").textContent = r.quelle;
     const chips = [...new Set(FW.map(f => f.chip))];
     $("#fwChip").innerHTML = '<option value="">alle</option>' + chips.map(c => `<option>${esc(c)}</option>`).join("");
     drawFw();
@@ -92,7 +94,7 @@ async function fillDumpSel() {
 }
 function drawFw() {
   const f = $("#fwChip").value;
-  $("#fwBody").innerHTML = FW.filter(x => !f || x.chip === f).map((x, i) => `<tr><td>${esc(x.chip)}</td><td style="font-family:var(--f-m)">${esc(x.version)}</td><td>${x.hint ? pill(x.hint, x.level) : ""}</td><td><button class="btn sec" data-f="${esc(x.file)}">Wählen</button></td></tr>`).join("");
+  $("#fwBody").innerHTML = FW.filter(x => !f || x.chip === f).map((x, i) => `<tr><td>${esc(x.chip)}</td><td style="font-family:var(--f-m)">${esc(x.version)}</td><td>${x.fit !== "unk" ? pill(x.fit === "ok" ? (x.empfohlen ? "empfohlen für dein Gerät" : "passt") : "passt nicht", x.fit === "ok" ? "ok" : "bad") + " " : ""}${x.hint ? pill(x.hint, x.level) : ""}</td><td><button class="btn sec" data-f="${esc(x.file)}">Wählen</button></td></tr>`).join("");
   $$("#fwBody button").forEach(b => b.onclick = () => { fwChosen = FW.find(x => x.file === b.dataset.f); $("#fwSel").innerHTML = `Gewählt: <b>${esc(fwChosen.chip)} ${esc(fwChosen.version)}</b> ${fwChosen.hint ? pill(fwChosen.hint, fwChosen.level) : ""}`; updGo(); });
 }
 $("#fwChip").onchange = drawFw;
@@ -110,7 +112,7 @@ $("#fwGo").onclick = async () => {
     let serial = "";
     const dn = $("#fwDump").value;
     if (dn) serial = (await api("/api/dump/get?name=" + encodeURIComponent(dn))).serial || "";
-    const { job: id } = await api("/api/flash/prepare", { firmware: fwChosen.file, cfg: $("#fwCfg").value || "", serial, comment_ips: $("#fwIps").checked, backup_ok: $("#fwBackup").checked, translate: false, force: fwChosen.version.startsWith("1.32.87") && confirm("Diese Version ist laut Repo instabil. Trotzdem fortfahren?") });
+    const { job: id } = await api("/api/flash/prepare", { firmware: fwChosen.file, cfg: $("#fwCfg").value || "", serial, comment_ips: $("#fwIps").checked, backup_ok: $("#fwBackup").checked, translate: false, familie: S.fam, force_chip: fwChosen.fit === "bad" && confirm("Diese Firmware passt nicht zu deinem Chip (" + S.fam + "). Das kann das Gehäuse unbrauchbar machen. Wirklich fortfahren?"), force: fwChosen.version.startsWith("1.32.87") && confirm("Diese Version ist laut Repo instabil. Trotzdem fortfahren?") });
     const j = await job(id, j => { log.textContent = j.log.join("\n"); log.scrollTop = 1e9; bar.style.width = (j.progress * 100) + "%"; });
     if (j.state === "fertig") { tool = j.result.tool; workDir = j.result.dir; $("#fwLaunch").disabled = false; $("#fwFolder").disabled = false; }
   } catch (e) { log.textContent += "\nFehler: " + e.message; }
@@ -170,6 +172,19 @@ $("#openData").onclick = () => api("/api/folder/open", { pfad: INFO.daten }).cat
 const ub = ["Gehäuse vom Computer trennen und das Laufwerk entfernen.", "Gehäuse öffnen und den SPI-Flash-Chip finden: meist ein 8-poliger Chip mit 2 x 3 mm. Aufschrift zum Beispiel P25Q40SH, FM25Q04A oder PUYA P25D40H.", "Datenblatt des Chips suchen und die Pins CS# und VCC (oder CS# und Hardware-Reset) bestimmen. Meist ist VCC Pin 8 und CS# Pin 1.", "CS# und VCC kurzschließen. Besser: einen SPI-Programmer wie den CH341A benutzen. Dann entfallen die nächsten Schritte, du flashst die Firmware direkt.", "Realtek-Werkzeug (UTHSB_MPtool) starten.", "Gehäuse anschließen und den Kurzschluss halten, 10 bis 15 Sekunden oder bis Computer oder Werkzeug das Gerät erkennen.", "Im Werkzeug auf Flash/Update klicken und warten, bis der Vorgang fertig ist."];
 init.unbrick = function () {
   $("#ubSteps").innerHTML = ub.map((s, i) => `<li><label><input type="checkbox" data-i="${i}"><span>${esc(s)}</span></label></li>`).join("");
+  const act = { 0: [["Gerät suchen", "scan"]], 4: [["Realtek-Werkzeug starten", "tool"], ["Zum Assistenten (vorbereiten)", "assist"]], 5: [["Gerät suchen", "scan"], ["Hardware neu einlesen", "drv"]], 6: [["Gerät suchen", "scan"]] };
+  $$("#ubSteps li").forEach((li, i) => (act[i] || []).forEach(([t, k]) => {
+    const b = document.createElement("button"); b.className = "btn sec"; b.style.margin = "8px 8px 0 0"; b.textContent = t;
+    const out = document.createElement("div"); out.className = "note"; li.appendChild(b); li.appendChild(out);
+    b.onclick = async () => {
+      try {
+        if (k === "scan") { const r = await api("/api/devices"); out.textContent = r.devices.length ? "Gefunden: " + r.devices.map(d => d.name + " (" + d.chip + ")").join(", ") : "Kein Realtek-Gerät gefunden."; }
+        else if (k === "tool") { if (!S.prepared) { out.textContent = "Erst im Assistenten die Firmware vorbereiten."; return; } await api("/api/flash/launch", { tool: S.prepared.tool }); out.textContent = "Werkzeug gestartet."; }
+        else if (k === "drv") { out.textContent = (await api("/api/drivers/repair", { id: null })).text; }
+        else go("assist");
+      } catch (e) { out.textContent = "Fehler: " + e.message; }
+    };
+  }));
   $$("#ubSteps input").forEach(c => c.onchange = () => { c.closest("li").classList.toggle("done", c.checked); const n = $$("#ubSteps input:checked").length; $("#ubMsg").textContent = n === ub.length ? "Alle Schritte erledigt. Gerät neu verbinden und prüfen." : n + " von " + ub.length + " Schritten erledigt."; });
 };
 
@@ -282,3 +297,92 @@ async function sysFix(btn) {
   sysDraw((await api("/api/system/recheck", {})).items);
 }
 $("#sysRe").onclick = async () => { $("#sysList").innerHTML = "<li>Prüfe ...</li>"; sysDraw((await api("/api/system/recheck", {})).items); };
+
+
+/* ---------- Assistent ---------- */
+const AS = { fw: [], cfg: [], ok: {} };
+function asFw() { return AS.fw.find(f => f.file === $("#as4Fw").value) || null; }
+function asRefresh() {
+  const f = asFw();
+  const d = {
+    1: !!S.dev,
+    2: !INFO.windows || INFO.admin,
+    3: AS.dumps > 0,
+    4: !!f && f.fit !== "bad",
+    5: $("#as5Ok").checked,
+    6: !!S.prepared,
+    7: $("#as7Ok").checked && !!S.prepared,
+    8: !!AS.after,
+  };
+  const blocking = d[1] && d[3] && d[4] && d[5];
+  $("#as6Go").disabled = !blocking;
+  $("#as6Why").textContent = blocking ? "" : "Erst nötig: " + [!d[1] && "Gerät erkennen", !d[3] && "Sicherung importieren", !d[4] && "passende Firmware wählen", !d[5] && "SSD entfernen bestätigen"].filter(Boolean).join(", ") + ".";
+  let n = 0, cur = 0;
+  for (let i = 1; i <= 8; i++) {
+    const li = $("#as" + i); li.classList.toggle("done", !!d[i]); if (d[i]) n++;
+    if (!d[i] && !cur && !(i === 2)) cur = i;
+  }
+  for (let i = 1; i <= 8; i++) { const li = $("#as" + i); li.classList.toggle("cur", i === cur); li.classList.toggle("lock", cur && i > cur + 1); }
+  $("#asProg").textContent = n + " von 8 Schritten erledigt";
+}
+async function asScan(infoSel) {
+  const el = $(infoSel); el.textContent = "Suche läuft ...";
+  try {
+    const r = await api("/api/devices"); S.dev = (r.devices || [])[0] || null; S.fam = S.dev ? (S.dev.familie || "") : "";
+    el.innerHTML = S.dev ? `${pill("gefunden", "ok")} <b>${esc(S.dev.name)}</b>, Chip <b>${esc(S.dev.chip)}</b>${S.fam ? ", Familie " + esc(S.fam) : ", Familie nicht sicher erkannt"}` : `${pill("kein Gerät", "warn")} Kein Realtek-Gehäuse gefunden. Anschließen und erneut suchen.`;
+  } catch (e) { el.textContent = "Fehler: " + e.message; }
+  return !!S.dev;
+}
+async function asLoadFw() {
+  const r = await api("/api/firmware?familie=" + encodeURIComponent(S.fam)); AS.fw = r.items;
+  const all = $("#as4All").checked, keep = $("#as4Fw").value;
+  const list = AS.fw.filter(f => all || S.fam === "" || f.fit !== "bad");
+  $("#as4Fw").innerHTML = list.map(f => `<option value="${esc(f.file)}">${esc(f.chip)} ${esc(f.version)}${f.empfohlen ? "  (empfohlen)" : ""}${f.fit === "bad" ? "  (passt nicht)" : ""}</option>`).join("");
+  const rec = list.find(f => f.empfohlen); $("#as4Fw").value = keep && list.some(f => f.file === keep) ? keep : (rec || list[0] || {}).file || "";
+  const f = asFw();
+  $("#as4Info").innerHTML = (S.fam ? `Dein Chip: <b>${esc(S.fam)}</b>. ` : "Chip nicht erkannt, prüfe selbst. ") + (rec ? `Empfohlen: <b>${esc(rec.chip)} ${esc(rec.version)}</b>. ` : S.fam ? "Für diesen Chip ist im Repo keine bestätigte Firmware. " : "") + (f ? pill(f.fit === "ok" ? "passt zu deinem Gerät" : f.fit === "bad" ? "passt nicht, nicht flashen" : "Passung unbekannt", f.fit === "ok" ? "ok" : f.fit === "bad" ? "bad" : "warn") + (f.hint ? " " + pill(f.hint, f.level) : "") : "");
+  asRefresh();
+}
+async function asLoadCfg() {
+  const q = $("#as4CfgQ").value.toLowerCase();
+  if (!AS.cfg.length) { const [a, b] = await Promise.all([api("/api/configs"), api("/api/cfg/own")]); AS.cfg = [...b.items, ...a.items]; }
+  $("#as4Cfg").innerHTML = AS.cfg.filter(n => n.toLowerCase().includes(q)).map(n => `<option>${esc(n)}</option>`).join("");
+}
+async function asDumps() {
+  const d = await api("/api/dump/list"); AS.dumps = d.items.length;
+  $("#as3Info").innerHTML = d.items.length ? pill("Sicherung vorhanden (" + d.items.length + ")", "ok") + " " + esc(d.items.join(", ")) : pill("noch keine Sicherung", "warn");
+  $("#as4Dump").innerHTML = '<option value="">nicht ändern</option>' + d.items.map(n => `<option>${esc(n)}</option>`).join("");
+  asRefresh();
+}
+init.assist = async function () {
+  $("#as2Info").innerHTML = INFO.windows ? (INFO.admin ? pill("Administratorrechte: ja", "ok") : pill("Administratorrechte: nein", "warn") + " Für Treiberfunktionen nötig.") : "Unter Linux ist nichts weiter nötig.";
+  $("#as2Elev").hidden = !(INFO.windows && !INFO.admin); $("#as2Drv").hidden = !INFO.windows;
+  await asScan("#as1Info"); await asDumps(); await asLoadFw(); await asLoadCfg(); asRefresh();
+};
+$("#as1Scan").onclick = async () => { $("#as1Scan").disabled = true; await asScan("#as1Info"); $("#as1Scan").disabled = false; await asLoadFw(); };
+$("#as2Elev").onclick = () => $("#elevBtn").onclick();
+$("#as2Drv").onclick = () => go("drivers");
+$("#as3Folder").onclick = () => api("/api/folder/open", { pfad: INFO.daten }).catch(e => alert(e.message));
+$("#as3Imp").onclick = async () => {
+  const f = $("#as3File").files[0]; if (!f) { $("#as3Info").textContent = "Bitte zuerst die Dump-Datei wählen."; return; }
+  try { const text = await f.text(); await api("/api/dump/import", { text, label: $("#as3Label").value || f.name.replace(/\.[^.]+$/, "") }); await asDumps(); refreshChecks(); } catch (e) { $("#as3Info").textContent = "Fehler: " + e.message; }
+};
+$("#as4All").onchange = asLoadFw; $("#as4Fw").onchange = asLoadFw; $("#as4CfgQ").oninput = asLoadCfg;
+$("#as5Ok").onchange = asRefresh; $("#as7Ok").onchange = asRefresh;
+$("#as6Go").onclick = async () => {
+  const f = asFw(), log = $("#as6Log"), bar = $("#as6Bar"); log.textContent = ""; bar.style.width = "0"; $("#as6Go").disabled = true;
+  try {
+    let force_chip = false;
+    if (f.fit === "bad") { force_chip = confirm("Diese Firmware passt nicht zu deinem Chip. Das kann das Gehäuse unbrauchbar machen. Wirklich?"); if (!force_chip) throw new Error("Abgebrochen."); }
+    let serial = ""; const dn = $("#as4Dump").value;
+    if (dn) serial = (await api("/api/dump/get?name=" + encodeURIComponent(dn))).serial || "";
+    const { job: id } = await api("/api/flash/prepare", { firmware: f.file, cfg: $("#as4Cfg").value || "", serial, comment_ips: $("#as4Ips").checked, backup_ok: true, translate: false, familie: S.fam, force_chip, force: f.version.startsWith("1.32.87") && confirm("Diese Version ist laut Repo instabil. Trotzdem fortfahren?") });
+    const j = await job(id, j => { log.textContent = j.log.join("\n"); log.scrollTop = 1e9; bar.style.width = (j.progress * 100) + "%"; });
+    if (j.state === "fertig") { S.prepared = j.result; tool = j.result.tool; workDir = j.result.dir; $("#as6Launch").disabled = false; $("#as6Folder").disabled = false; }
+  } catch (e) { log.textContent += "\nFehler: " + e.message; }
+  asRefresh();
+};
+$("#as6Launch").onclick = async () => { try { await api("/api/flash/launch", { tool: S.prepared.tool }); $("#as6Log").textContent += "\nWerkzeug gestartet. Weiter mit Schritt 7."; } catch (e) { $("#as6Log").textContent += "\nFehler: " + e.message; } };
+$("#as6Folder").onclick = () => api("/api/folder/open", { pfad: S.prepared.dir }).catch(e => alert(e.message));
+$("#as8Scan").onclick = async () => { AS.after = await asScan("#as8Info"); asRefresh(); };
+$("#as8Drv").onclick = async () => { $("#as8Info").textContent = "Läuft ..."; try { const r = await api("/api/drivers/repair", { id: null }); $("#as8Info").textContent = r.text; } catch (e) { $("#as8Info").textContent = "Fehler: " + e.message; } };

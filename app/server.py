@@ -93,7 +93,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/devices":
             return self._json(core.scan_devices())
         if p == "/api/firmware":
-            return self._json({"ok": True, **core.list_firmware()})
+            return self._json({"ok": True, **core.list_firmware(core.chip_family(q.get("familie", "")))})
         if p == "/api/configs":
             return self._json({"ok": True, **core.list_configs()})
         if p == "/api/repo/dumps":
@@ -192,6 +192,9 @@ class Handler(BaseHTTPRequestHandler):
             if not b.get("backup_ok"):
                 raise ValueError("Bitte zuerst bestätigen, dass die Konfiguration gesichert ist.")
             fw = b.get("firmware", "")
+            fit, ftxt = core.fw_fit(core.parse_fw_name(fw)["chip"], core.chip_family(b.get("familie", "")))
+            if fit == "bad" and not b.get("force_chip"):
+                raise ValueError("Diese Firmware passt nicht zu deinem Chip (%s). Wähle eine passende oder bestätige ausdrücklich." % ftxt)
             if "1.32.87" in fw and not b.get("force"):
                 raise ValueError("Diese Firmware 1.32.87 ist laut Repo instabil. Wähle 1.33.44 oder neuer.")
             jid = core.start_job(core.prepare_flash, fw, b.get("cfg", ""), b.get("serial", ""),

@@ -31,6 +31,23 @@ Mache das immer zuerst.
 
 Dumps und eigene Konfigurationen liegen im Datenordner. **Datenordner öffnen** zeigt ihn dir.
 
+## 3a. Assistent (der einfachste Weg)
+
+Die Seite **Assistent** führt dich in 8 Schritten vom Anschließen bis zum fertigen Flash. Jeder Schritt hat die passenden Funktionen gleich dabei, du musst nicht zwischen Seiten wechseln:
+
+1. **Gerät erkennen:** zeigt Name, Chip und Chip-Familie (zum Beispiel RTL9210C).
+2. **Rechte und Treiber:** zeigt, ob du Administrator bist, mit Knopf zum Neustart als Administrator.
+3. **Sicherung:** Dump-Datei importieren. Ohne Sicherung geht es nicht weiter.
+4. **Firmware wählen:** es werden nur Versionen angeboten, die zu deinem Chip passen. Die empfohlene steht oben. Dazu Konfiguration und SERIAL.
+5. **SSD entfernen:** bestätigen.
+6. **Vorbereiten:** lädt und richtet alles ein, startet auf Wunsch das Realtek-Werkzeug.
+7. **Flashen:** im Realtek-Werkzeug auf Flash/Update klicken und warten.
+8. **Prüfen:** Gerät suchen, Hardware neu einlesen. Bei Problemen weiter zu Unbrick.
+
+**Chip und Firmware müssen zusammenpassen.** Eine Firmware für einen anderen Chip wird als „passt nicht“ markiert und das Vorbereiten ohne ausdrückliche Bestätigung verweigert. Für den RTL9210C(N) bestätigt das Repo nur die Firmware 9.34.74. Für den RTL9210B gibt es viele Versionen, empfohlen ab 1.33.44.
+
+**Was der Chip kann:** Er reicht die SSD mit bis zu 10 Gbit/s als normales Laufwerk durch (Lesen und Schreiben ohne dieses Programm). Die Firmware, die du hier flashst, ist die der Brücke, nicht die der SSD.
+
 ## 4. Firmware
 
 1. Wähle oben den Chip und dann eine Firmware-Version mit **Wählen**. Das Programm warnt vor Version 1.32.87 und vor Versionen unter 1.33.44 beim RTL9210B.
@@ -51,7 +68,7 @@ Dumps und eigene Konfigurationen liegen im Datenordner. **Datenordner öffnen** 
 
 ## 6. Unbrick
 
-Wenn das Gehäuse nach einem Flash nicht mehr erkannt wird, führt dich diese Seite durch die Rettung über den SPI-Flash-Chip. Dafür musst du das Gehäuse öffnen können. Mit einem SPI-Programmer (zum Beispiel CH341A) ist es am sichersten. Hake die Schritte nacheinander ab.
+Wenn das Gehäuse nach einem Flash nicht mehr erkannt wird, führt dich diese Seite durch die Rettung über den SPI-Flash-Chip. Dafür musst du das Gehäuse öffnen können. Mit einem SPI-Programmer (zum Beispiel CH341A) ist es am sichersten. Hake die Schritte nacheinander ab. Bei den passenden Schritten gibt es Knöpfe, zum Beispiel Gerät suchen, Realtek-Werkzeug starten und Hardware neu einlesen.
 
 ## 7. Linux TRIM
 

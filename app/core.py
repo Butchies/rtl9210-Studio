@@ -259,12 +259,55 @@ def parse_fw_name(name):
     return {"file": name, "chip": chip, "version": ver, "hint": hint, "level": level}
 
 
-def list_firmware():
+def chip_family(text):
+    """Chip-Familie aus Namen wie 'PROD_RTL9210C' oder 'RTL9210B' bestimmen."""
+    t = (text or "").upper().replace(" ", "")
+    if "9220" in t:
+        return "RTL9220"
+    if re.search(r"9210(C|VC)", t):
+        return "RTL9210C(N)"
+    if re.search(r"9210(B|VB|BPD)", t):
+        return "RTL9210B"
+    if "9210A" in t or "9210VA" in t:
+        return "RTL9210A"
+    if "9201" in t:
+        return "RTL9201"
+    if "9210" in t:
+        return "RTL9210"
+    return ""
+
+
+_FIT = {
+    "RTL9210B": ("RTL9210B", "RTL9210A/B"),
+    "RTL9210C(N)": ("RTL9210C(N)",),
+    "RTL9220": ("RTL9220VA",),
+    "RTL9210A": ("RTL9210A", "RTL9210(A)", "RTL9210A/B"),
+    "RTL9210": ("RTL9210A", "RTL9210(A)", "RTL9210A/B"),
+}
+
+
+def fw_fit(fw_chip, familie):
+    """('ok'|'bad'|'unk', Text): passt diese Firmware zum erkannten Chip?"""
+    if not familie or familie not in _FIT:
+        return "unk", "Chip unbekannt, bitte selbst prüfen"
+    if fw_chip in _FIT[familie]:
+        return "ok", "passt zu deinem %s" % familie
+    return "bad", "für %s, nicht für dein %s" % (fw_chip, familie)
+
+
+def list_firmware(familie=None):
     names, src = _cached_listing("firmware")
     items = [parse_fw_name(n) for n in names if n.lower().endswith(".zip")]
+    for i in items:
+        i["fit"], i["fit_text"] = fw_fit(i["chip"], familie)
+    best = [i for i in items if i["fit"] == "ok" and i["level"] != "bad"]
+    best.sort(key=lambda i: vtuple(i["version"]), reverse=True)
+    if best:
+        best[0]["empfohlen"] = True
     order = ["RTL9210B", "RTL9210C(N)", "RTL9220VA", "RTL9210A/B", "RTL9210A", "RTL9210(A)"]
-    items.sort(key=lambda i: (order.index(i["chip"]) if i["chip"] in order else 99, tuple(-n for n in vtuple(i["version"]))))
-    return {"quelle": src, "items": items}
+    items.sort(key=lambda i: (0 if i["fit"] == "ok" else 1, order.index(i["chip"]) if i["chip"] in order else 99,
+                              tuple(-n for n in vtuple(i["version"]))))
+    return {"quelle": src, "items": items, "familie": familie or ""}
 
 
 def list_configs():
@@ -470,13 +513,14 @@ def scan_devices():
                 if not m:
                     pm = re.search(r"PROD_(RTL\d{4}[A-Z]*)\\([^\\]+)", iid, re.I)
                     devs.append({"vid": "0bda", "pid": "", "chip": pm.group(1).upper() if pm else "Realtek",
-                                 "name": d.get("FriendlyName") or "Realtek-Gerät",
+                                 "name": d.get("FriendlyName") or "Realtek-Gerät", "familie": chip_family(pm.group(1) if pm else iid),
                                  "serial": (pm.group(2).rstrip("&0") if pm else ""),
                                  "status": d.get("Status") or "", "id": iid})
                     continue
                 if m:
                     pid = m.group(2).lower()
                     devs.append({"vid": m.group(1).lower(), "pid": pid, "chip": KNOWN_PID.get(pid, "Realtek"),
+                                 "familie": chip_family(KNOWN_PID.get(pid, "")),
                                  "name": d.get("FriendlyName") or "Realtek-Gerät", "serial": m.group(3) or "",
                                  "status": d.get("Status") or "", "id": d.get("InstanceId")})
         else:
@@ -486,6 +530,7 @@ def scan_devices():
                 if m:
                     pid = m.group(1).lower()
                     devs.append({"vid": "0bda", "pid": pid, "chip": KNOWN_PID.get(pid, "Realtek"),
+                                 "familie": chip_family(KNOWN_PID.get(pid, "")),
                                  "name": m.group(2) or "Realtek-Gerät", "serial": "", "status": "OK", "id": ""})
     except Exception as e:  # noqa
         log("Gerätesuche: %r" % e)

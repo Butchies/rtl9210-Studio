@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 APP_NAME = "RTL9210 Studio"
 APP_ID = "RTL9210Studio"
-VERSION = "1.3.2"
+VERSION = "1.4.0"
 
 # Quelle der Firmware, Konfigurationen und Dumps (fremdes Repo, nur lesend)
 FW_REPO = "bensuperpc/rtl9210"

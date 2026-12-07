@@ -99,6 +99,12 @@ input[type=text],input[type=search],select{border:1px solid var(--line);border-r
 .steps label{display:flex;gap:10px;cursor:pointer}
 </style>
 <style>
+.steps.big li h4{margin:0 0 6px;font:600 18px var(--f-d);color:var(--blue-d)}
+.steps.big li p{margin:0 0 8px}.steps.big li .row{margin-top:8px}
+.steps.big li.cur{border-color:var(--blue);box-shadow:0 0 0 3px #d6e7ff}
+.steps.big li.lock{opacity:.55}
+</style>
+<style>
 details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px}
 summary{cursor:pointer;font:600 17px var(--f-d)}details[open] summary{color:var(--blue-d);margin-bottom:8px}
 details p,details ol,details ul{margin:6px 0}
@@ -119,6 +125,7 @@ details p,details ol,details ul{margin:6px 0}
     <div class="card">
       <h3>Schnellaktionen</h3>
       <div class="row" style="flex-direction:column;align-items:stretch">
+        <button class="btn" data-go="assist">Assistent: Schritt für Schritt</button>
         <button class="btn sec" data-go="backup">Konfiguration sichern</button>
         <button class="btn sec" data-go="firmware">Firmware vorbereiten</button>
         <button class="btn sec" data-go="unbrick">Unbrick-Assistent</button>
@@ -135,6 +142,49 @@ details p,details ol,details ul{margin:6px 0}
       <ul class="plain" id="sysList"><li>Prüfe ...</li></ul>
     </div>
   </div>
+</div>
+
+<!-- ASSISTENT -->
+<div class="pg" id="p-assist">
+  <div class="banner" style="background:linear-gradient(100deg,#eaf3ff,#fff);border-color:#bcd7ff;color:#0a3d8f"><b id="asProg">0 von 8 Schritten erledigt</b> &nbsp;Gehe die Schritte von oben nach unten durch. Jeder Schritt hat die passenden Funktionen gleich dabei.</div>
+  <ol class="steps big" id="asSteps">
+    <li id="as1"><h4>Gerät anschließen und erkennen</h4>
+      <p>Schließe das Gehäuse mit der SSD an und lass das Programm den Chip erkennen. Daran hängt, welche Firmware passt.</p>
+      <div id="as1Info" class="note">Noch nicht gesucht.</div>
+      <div class="row"><button class="btn" id="as1Scan">Gerät suchen</button></div></li>
+    <li id="as2"><h4>Rechte und Treiber prüfen</h4>
+      <p>Das Programm braucht für Treiberfunktionen Administratorrechte. Auch das Realtek-Werkzeug läuft meist am besten als Administrator.</p>
+      <div id="as2Info" class="note"></div>
+      <div class="row"><button class="btn" id="as2Elev" hidden>Als Administrator neu starten</button><button class="btn sec" id="as2Drv">Treiber prüfen</button></div></li>
+    <li id="as3"><h4>Sicherung der Gehäuse-Konfiguration</h4>
+      <p>Öffne das Realtek-Werkzeug, speichere dort den Dump deines Gehäuses und importiere die Datei hier. Ohne Sicherung kannst du später nichts zurücksetzen. Der Schritt ist Pflicht.</p>
+      <div class="row"><input type="file" id="as3File" accept=".txt,.log,text/plain" aria-label="Dump-Datei"><input type="text" id="as3Label" placeholder="Name, zum Beispiel Ugreen" aria-label="Name des Geräts"><button class="btn" id="as3Imp">Importieren</button><button class="btn sec" id="as3Folder">Datenordner öffnen</button></div>
+      <div id="as3Info" class="note"></div></li>
+    <li id="as4"><h4>Passende Firmware wählen</h4>
+      <p>Hier werden nur Firmware-Versionen vorgeschlagen, die zu deinem Chip passen. Die empfohlene steht oben.</p>
+      <div id="as4Info" class="note"></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px">
+        <div><label for="as4Fw">Firmware</label><select id="as4Fw" style="width:100%"></select><label class="note"><input type="checkbox" id="as4All"> auch nicht passende zeigen</label></div>
+        <div><label for="as4CfgQ">Konfiguration (.cfg)</label><input type="search" id="as4CfgQ" placeholder="suchen, zum Beispiel ugreen" style="width:100%;margin:4px 0"><select id="as4Cfg" size="4" style="width:100%"></select></div>
+        <div><label for="as4Dump">SERIAL aus Sicherung übernehmen</label><select id="as4Dump" style="width:100%"><option value="">nicht ändern</option></select>
+          <label style="display:block;margin-top:8px"><input type="checkbox" id="as4Ips" checked> DISK_IPS_THRES auskommentieren (empfohlen)</label></div>
+      </div></li>
+    <li id="as5"><h4>SSD aus dem Gehäuse nehmen</h4>
+      <p>Während des Flashens darf keine SSD im Gehäuse stecken. Öffne das Gehäuse, entferne die SSD und schließe es wieder an den PC an.</p>
+      <label><input type="checkbox" id="as5Ok"> Die SSD ist entfernt, das leere Gehäuse hängt am PC</label></li>
+    <li id="as6"><h4>Flash vorbereiten</h4>
+      <p>Das Programm lädt die Firmware, prüft das Archiv, legt die Konfiguration ab und stellt das Realtek-Werkzeug ein.</p>
+      <div id="as6Why" class="note"></div>
+      <div class="bar"><i id="as6Bar"></i></div><div class="log" id="as6Log" style="height:110px">Bereit.</div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="as6Go" disabled>Vorbereiten</button><button class="btn sec" id="as6Launch" disabled>Realtek-Werkzeug starten</button><button class="btn sec" id="as6Folder" disabled>Ordner öffnen</button></div></li>
+    <li id="as7"><h4>Im Realtek-Werkzeug flashen</h4>
+      <ol style="margin:0 0 8px;padding-left:20px"><li>Prüfe im Werkzeug, dass Konfiguration und Firmware-Datei die vorbereiteten sind.</li><li>Klicke dort auf Flash/Update (die Oberfläche ist englisch, sie gehört Realtek).</li><li>Warte, bis die Meldung für Erfolg kommt. Das Gehäuse dabei nicht abziehen.</li></ol>
+      <label><input type="checkbox" id="as7Ok"> Das Werkzeug hat den Flash erfolgreich gemeldet</label></li>
+    <li id="as8"><h4>Ergebnis prüfen</h4>
+      <p>Ziehe das Gehäuse ab, stecke es wieder an und baue die SSD wieder ein. Dann prüfe, ob alles erkannt wird.</p>
+      <div id="as8Info" class="note"></div>
+      <div class="row"><button class="btn" id="as8Scan">Gerät suchen</button><button class="btn sec" id="as8Drv">Hardware neu einlesen</button><button class="btn sec" data-go="unbrick">Wird nicht erkannt? Unbrick</button></div></li>
+  </ol>
 </div>
 
 <!-- FIRMWARE -->
