@@ -88,7 +88,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "app": V.APP_ID, "version": V.VERSION})
         if p == "/api/info":
             return self._json({"ok": True, "version": V.VERSION, "windows": core.IS_WIN, "daten": core.data_dir(),
-                               "fw_repo": V.FW_REPO, "settings": core.load_settings()})
+                               "fw_repo": V.FW_REPO, "settings": core.load_settings(),
+                               "bibliothek": bool(core.lib_dir())})
         if p == "/api/devices":
             return self._json(core.scan_devices())
         if p == "/api/firmware":
@@ -174,6 +175,12 @@ class Handler(BaseHTTPRequestHandler):
                 res = core.dump_to_cfgs(f.read())
             import re as _re
             base = _re.sub(r"^\d{4}-\d\d-\d\d_\d{6}_", "", name.rsplit(".", 1)[0]) or "Gerät"
+            saved = [os.path.basename(core.save_cfg(base + ("" if len(res) == 1 else "_%d" % (i + 1)) + ".cfg", t))
+                     for i, (h, t) in enumerate(res)]
+            return self._json({"ok": True, "gespeichert": saved})
+        if p == "/api/repo/dump/tocfg":
+            res = core.dump_to_cfgs(core.repo_dump_text(b.get("name", "")))
+            base = os.path.splitext(core.safe_name(b.get("name", "")))[0]
             saved = [os.path.basename(core.save_cfg(base + ("" if len(res) == 1 else "_%d" % (i + 1)) + ".cfg", t))
                      for i, (h, t) in enumerate(res)]
             return self._json({"ok": True, "gespeichert": saved})

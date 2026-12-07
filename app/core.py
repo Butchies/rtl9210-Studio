@@ -96,6 +96,26 @@ def log(msg):
         pass
 
 
+# ---------------------------------------------------------------- Bibliothek (Firmware, cfg, Dumps offline)
+def lib_dir():
+    """Ordner mit der mitgelieferten Kopie von firmware/, configure/ und dump/ (oder None)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [os.path.join(os.path.dirname(sys.executable), "library")] if getattr(sys, "frozen", False) else []
+    cands += [os.path.join(os.path.dirname(here), "library"), os.path.join(data_dir(), "library")]
+    for c in cands:
+        if os.path.isdir(os.path.join(c, "firmware")):
+            return c
+    return None
+
+
+def lib_file(folder, name):
+    d = lib_dir()
+    if not d:
+        return None
+    p = os.path.join(d, folder, safe_name(name))
+    return p if os.path.isfile(p) else None
+
+
 # ---------------------------------------------------------------- Netz
 def http_get(url, timeout=25, accept=None):
     req = urllib.request.Request(url, headers={"User-Agent": UA, **({"Accept": accept} if accept else {})})
@@ -185,7 +205,10 @@ def _index():
 
 
 def _cached_listing(folder):
-    """Ordnerinhalt aus dem Repo (GitHub-API), 1 Stunde zwischengespeichert, sonst eingebauter Index."""
+    """Ordnerinhalt: erst mitgelieferte Bibliothek, sonst Repo (GitHub-API, 1 Stunde im Cache), sonst eingebauter Index."""
+    d = lib_dir()
+    if d and os.path.isdir(os.path.join(d, folder)):
+        return sorted(os.listdir(os.path.join(d, folder))), "Bibliothek (offline)"
     cache = os.path.join(sub_dir("cache"), "liste_%s.json" % folder)
     try:
         if time.time() - os.path.getmtime(cache) < 3600:
@@ -324,6 +347,10 @@ def load_cfg_text(name, translate=True):
         with open(local, "r", encoding="utf-8", errors="replace") as f:
             text = f.read()
         src = "eigene Datei"
+    elif lib_file("configure", name):
+        with open(lib_file("configure", name), "r", encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        src = "Bibliothek"
     else:
         try:
             text = http_get(raw_url("configure/" + name)).decode("utf-8", "replace")
@@ -369,6 +396,18 @@ def dump_to_cfgs(text):
     if cur is not None:
         result.append((head, cur))
     return [(re.sub(r"[^\w.-]+", "_", h) or "Geraet", "\r\n".join(c) + "\r\n") for h, c in result]
+
+
+def repo_dump_text(name):
+    name = safe_name(name)
+    p = lib_file("dump", name)
+    if p:
+        with open(p, "r", encoding="utf-8", errors="replace") as f:
+            return f.read()
+    try:
+        return http_get(raw_url("dump/" + name)).decode("utf-8", "replace")
+    except Exception as e:  # noqa
+        raise ValueError(net_err(e))
 
 
 def dump_serial(text):
@@ -448,9 +487,9 @@ def prepare_flash(say, fw_file, cfg_name, serial, comment_ips, translate):
     if not fw_file.lower().endswith(".zip"):
         raise ValueError("Firmware muss ein ZIP sein.")
     info = parse_fw_name(fw_file)
-    say("Lade Firmware %s ..." % info["version"], 0.02)
+    say("Firmware %s wird bereitgestellt ..." % info["version"], 0.02)
     zdir = sub_dir("firmware")
-    zpath = os.path.join(zdir, fw_file)
+    zpath = lib_file("firmware", fw_file) or os.path.join(zdir, fw_file)
     if not os.path.exists(zpath):
         download_file(raw_url("firmware/" + fw_file), zpath, lambda p: say("Download %d %%" % (p * 100), 0.02 + p * 0.55))
     say("Entpacke Archiv ...", 0.6)
@@ -618,7 +657,10 @@ def check_app_update():
         return {"state": "fehler", "current": V.VERSION, "meldung": net_err(e)}
     tag = rel.get("tag_name", "")
     newer = vtuple(tag.lstrip("vV")) > vtuple(V.VERSION)
-    asset = next((a for a in rel.get("assets", []) if re.search(r"setup.*\.exe$", a["name"], re.I)), None)
+    assets = rel.get("assets", [])
+    # Schlanke Update-Datei (ohne Bibliothek) hat Vorrang, sonst die Setup-Datei
+    asset = (next((a for a in assets if re.search(r"update.*\.exe$", a["name"], re.I)), None)
+             or next((a for a in assets if re.search(r"setup.*\.exe$", a["name"], re.I)), None))
     return {"state": "neu" if newer else "aktuell", "current": V.VERSION, "latest": tag.lstrip("vV"),
             "repo": repo, "notes": (rel.get("body") or "")[:1500], "page": rel.get("html_url"),
             "asset": asset["browser_download_url"] if asset else None,

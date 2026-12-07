@@ -6,7 +6,7 @@ RTL9210 Studio hilft dir bei Gehäusen mit den Realtek-Chips RTL9210, RTL9210B, 
 
 ## 1. Installation
 
-1. `RTL9210Studio-Setup.exe` starten und den Schritten folgen.
+1. `RTL9210Studio-Setup-x.y.z.exe` starten und den Schritten folgen. Sie enthält alles Nötige, auch die Firmware-Bibliothek, und läuft ohne Internet.
 2. Im Installer lassen sich Desktop-Symbol, Autostart und der automatische Update-Check wählen.
 3. Nach der Installation öffnet sich der Browser mit der Oberfläche unter `http://127.0.0.1:9210`.
 4. Schließt du das Browserfenster, beendet sich das Programm nach etwa zwei Minuten von selbst. Mit dem Knopf **Beenden** oben rechts geht es sofort.
@@ -68,7 +68,7 @@ Für diese Gehäuse nutzt Windows die eingebauten USB-Treiber, einen eigenen Rea
 2. Sobald in diesem Repo ein neues Release erscheint, meldet das Programm es (beim Start und alle 6 Stunden).
 3. **Update installieren** lädt die Setup-Datei, prüft die Prüfsumme (wenn das Release eine `.sha256`-Datei hat) und startet den Installer. Das Programm schließt sich dabei und startet danach neu.
 
-Ein Release muss eine Datei `RTL9210Studio-Setup-x.y.z.exe` enthalten. Das erledigt der mitgelieferte GitHub-Workflow, siehe README.md.
+Ein Release sollte eine Datei `RTL9210Studio-Update-x.y.z.exe` (schlank, ohne Bibliothek) oder `RTL9210Studio-Setup-x.y.z.exe` enthalten. Das erledigt der mitgelieferte GitHub-Workflow, siehe README.md.
 
 ### Firmware-Repo
 

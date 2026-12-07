@@ -35,22 +35,41 @@ jobs:
       - name: Selbsttests
         run: python tests_core.py
 
+      - name: Firmware-Bibliothek holen
+        uses: actions/checkout@v4
+        with:
+          repository: bensuperpc/rtl9210
+          path: _lib
+          lfs: false
+
+      - name: Bibliothek zusammenstellen
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force library | Out-Null
+          foreach ($d in "firmware","configure","dump","tools") { Copy-Item "_lib/$d" "library/$d" -Recurse }
+          $sha = git -C _lib rev-parse HEAD
+          "Quelle: https://github.com/bensuperpc/rtl9210`nStand (Commit): $sha`nDiese Dateien stammen von station-drivers.com, Realtek und anderen. Das Quell-Repo nennt keine Lizenz." | Out-File library/QUELLE.txt -Encoding utf8
+          Get-ChildItem library -Recurse -File | Measure-Object -Property Length -Sum
+
       - name: Programm bauen
         run: |
           python -m pip install pyinstaller
           pyinstaller --noconfirm --noconsole --onedir --name RTL9210Studio --icon assets/icon.ico --paths app --add-data "app/web;web" --add-data "app/docs;docs" --add-data "app/data;data" app/main.py
 
-      - name: Installer bauen
+      - name: Installer bauen (vollständig und schlank)
         run: |
           choco install innosetup -y --no-progress
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:APP_VERSION" installer\RTL9210Studio.iss
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:APP_VERSION" /DLite=1 installer\RTL9210Studio.iss
 
       - name: Prüfsumme erzeugen
         shell: pwsh
         run: |
-          $f = "dist\RTL9210Studio-Setup-$env:APP_VERSION.exe"
-          $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
-          "$h  RTL9210Studio-Setup-$env:APP_VERSION.exe" | Out-File "$f.sha256" -Encoding ascii
+          foreach ($n in "Setup","Update") {
+            $f = "dist\RTL9210Studio-$n-$env:APP_VERSION.exe"
+            $h = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower()
+            "$h  RTL9210Studio-$n-$env:APP_VERSION.exe" | Out-File "$f.sha256" -Encoding ascii
+          }
 
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
@@ -58,6 +77,11 @@ jobs:
           tag_name: v${{ env.APP_VERSION }}
           name: RTL9210 Studio ${{ env.APP_VERSION }}
           generate_release_notes: true
+          body: |
+            **RTL9210Studio-Setup**: vollständiger Installer mit Firmware-Bibliothek (alles offline nutzbar).
+            **RTL9210Studio-Update**: schlanke Datei ohne Bibliothek, wird vom Auto-Updater benutzt.
           files: |
             dist/RTL9210Studio-Setup-${{ env.APP_VERSION }}.exe
             dist/RTL9210Studio-Setup-${{ env.APP_VERSION }}.exe.sha256
+            dist/RTL9210Studio-Update-${{ env.APP_VERSION }}.exe
+            dist/RTL9210Studio-Update-${{ env.APP_VERSION }}.exe.sha256

@@ -152,7 +152,13 @@ init.backup = async function () {
   $("#dumpList").innerHTML = d.items.length ? d.items.map(n => `<li>${esc(n)} <button class="btn sec" data-t="${esc(n)}" style="padding:3px 10px">in cfg umwandeln</button></li>`).join("") : "<li>Noch keine Dumps.</li>";
   $$("#dumpList [data-t]").forEach(b => b.onclick = async () => { try { const r = await api("/api/dump/tocfg", { name: b.dataset.t }); $("#dumpMsg").textContent = "Umgewandelt: " + r.gespeichert.join(", "); init.backup(); } catch (e) { fail($("#dumpMsg"), e); } });
   $("#ownList").innerHTML = o.items.length ? o.items.map(n => `<li>${esc(n)}</li>`).join("") : "<li>Noch keine eigenen Dateien.</li>";
-  if (!loaded.repoDumps) { loaded.repoDumps = true; api("/api/repo/dumps").then(r => $("#repoDumps").textContent = r.items.join("\n")).catch(() => { }); }
+  if (!loaded.repoDumps) {
+    loaded.repoDumps = true;
+    api("/api/repo/dumps").then(r => {
+      $("#repoDumps").innerHTML = r.items.map(n => `<li>${esc(n)} <button class="btn sec" data-r="${esc(n)}" style="padding:2px 9px">als Vorlage</button></li>`).join("");
+      $$("#repoDumps [data-r]").forEach(b => b.onclick = async () => { try { const x = await api("/api/repo/dump/tocfg", { name: b.dataset.r }); $("#dumpMsg").textContent = "Vorlage angelegt: " + x.gespeichert.join(", "); init.backup(); } catch (e) { fail($("#dumpMsg"), e); } });
+    }).catch(() => { });
+  }
   refreshChecks();
 };
 $("#dumpImport").onclick = async () => {

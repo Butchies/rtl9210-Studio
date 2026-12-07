@@ -3,6 +3,7 @@
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
+; Lite = schlanke Update-Datei ohne Bibliothek (iscc /DLite=1), sonst vollständiger Installer mit Firmware-Bibliothek
 #define AppName "RTL9210 Studio"
 #define AppExe "RTL9210Studio.exe"
 
@@ -15,11 +16,16 @@ DefaultDirName={autopf}\RTL9210Studio
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
+#ifdef Lite
+OutputBaseFilename=RTL9210Studio-Update-{#AppVersion}
+#else
 OutputBaseFilename=RTL9210Studio-Setup-{#AppVersion}
+#endif
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
-Compression=lzma2
-SolidCompression=yes
+Compression=lzma2/fast
+SolidCompression=no
+DiskSpanning=no
 WizardStyle=modern
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -37,6 +43,10 @@ Name: "usbcheck"; Description: "USB-Treiber prüfen und Hardware neu einlesen (n
 
 [Files]
 Source: "..\dist\RTL9210Studio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#ifndef Lite
+; Firmware-Bibliothek: firmware, configure, dump, tools aus bensuperpc/rtl9210 (wird vom Workflow in library\ gelegt)
+Source: "..\library\*"; DestDir: "{app}\library"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"

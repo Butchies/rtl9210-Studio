@@ -23,7 +23,12 @@ Das Programm startet einen lokalen Server (nur 127.0.0.1, Port 9210) und öffnet
 - Es flasht nicht selbst. Das Realtek-Werkzeug UTHSB_MPtool ist ein fremdes Windows-Programm ohne Kommandozeile. Das Studio bereitet alles vor und startet es, den Flash-Knopf drückst du dort.
 - Das Werkzeug selbst bleibt in seiner Originalsprache und lässt sich nicht übersetzen.
 - Es liest die Firmware-Version des Chips nicht aus.
-- Firmware-Dateien sind nicht im Programm enthalten. Das Repo nennt keine Lizenz, deshalb lädt das Programm sie erst beim Benutzen.
+
+## Alles drin: Firmware-Bibliothek
+
+Der vollständige Installer `RTL9210Studio-Setup-x.y.z.exe` (rund 600 MB) enthält eine Kopie von `firmware`, `configure`, `dump` und `tools` aus bensuperpc/rtl9210. Damit laufen Firmware-Auswahl, Konfigurationen und Vorlagen komplett offline. `library/QUELLE.txt` nennt den Stand. Die Dateien stammen von station-drivers.com, Realtek und anderen, das Quell-Repo nennt keine Lizenz. Prüfe vor dem Weitergeben deines Releases, ob du das darfst.
+
+Der Auto-Updater lädt die schlanke Datei `RTL9210Studio-Update-x.y.z.exe` ohne Bibliothek. Die Bibliothek bleibt dabei erhalten.
 
 ## Starten ohne Installation
 
@@ -35,10 +40,10 @@ Das Programm startet einen lokalen Server (nur 127.0.0.1, Port 9210) und öffnet
 2. Trage in `app/version.py` bei `APP_REPO` dein Repo ein. Das ist optional, du kannst es auch später im Programm auf der Seite Updates eintragen.
 3. Ein Release erzeugst du mit einem Tag:
    ```
-   git tag v1.0.0
-   git push origin v1.0.0
+   git tag v1.1.0
+   git push origin v1.1.0
    ```
-4. Der Workflow `.github/workflows/release.yml` läuft dann auf GitHub, baut das Programm mit PyInstaller und den Installer mit Inno Setup und veröffentlicht `RTL9210Studio-Setup-1.0.0.exe` samt `.sha256`-Datei als Release.
+4. Der Workflow `.github/workflows/release.yml` läuft dann auf GitHub, baut das Programm mit PyInstaller und den Installer mit Inno Setup und veröffentlicht `RTL9210Studio-Setup-1.1.0.exe` (voll) und `RTL9210Studio-Update-1.1.0.exe` (schlank), jeweils mit `.sha256`-Datei, als Release.
 5. Installierte Programme sehen das neue Release beim Start und alle 6 Stunden, zeigen ein Banner und installieren es auf Knopfdruck. Die Prüfsumme wird vorher verglichen.
 
 Lokal bauen geht mit `Bauen.bat`, dafür brauchst du Python, PyInstaller und [Inno Setup 6](https://jrsoftware.org/isinfo.php).
