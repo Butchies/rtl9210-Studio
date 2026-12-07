@@ -2,6 +2,8 @@
 """Lokaler Webserver mit der Oberfläche von RTL9210 Studio. Hört nur auf 127.0.0.1."""
 import json
 import mimetypes
+
+mimetypes.add_type("font/woff2", ".woff2")
 import os
 import secrets
 import threading
