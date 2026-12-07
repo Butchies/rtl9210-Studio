@@ -55,6 +55,8 @@ try: core.install_app_update(lambda *a: None, "https://github.com/me/app/x.exe",
 except ValueError as e: assert "Prüfsumme" in str(e)
 try: core.install_app_update(lambda *a: None, "https://evil.example/x.exe", None, False); raise SystemExit("Host")
 except ValueError as e: assert "GitHub" in str(e)
+core.subprocess.Popen = lambda *a, **k: None  # Installer nicht wirklich starten
+core.threading.Timer = lambda *a, **k: type("T", (), {"start": lambda self: None})()
 core.http_get = lambda url, *a, **k: (hashlib.sha256(b"daten").hexdigest() + "  x").encode()
 r = core.install_app_update(lambda *a: None, "https://github.com/me/app/x.exe", "https://github.com/s", False); assert r["datei"].endswith("x.exe")
 print("Alle Tests bestanden")
