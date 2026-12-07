@@ -59,4 +59,8 @@ core.subprocess.Popen = lambda *a, **k: None  # Installer nicht wirklich starten
 core.threading.Timer = lambda *a, **k: type("T", (), {"start": lambda self: None})()
 core.http_get = lambda url, *a, **k: (hashlib.sha256(b"daten").hexdigest() + "  x").encode()
 r = core.install_app_update(lambda *a: None, "https://github.com/me/app/x.exe", "https://github.com/s", False); assert r["datei"].endswith("x.exe")
+# Systemprüfung liefert gültige Einträge
+items = core.system_check()
+assert items and all(i["level"] in ("ok", "warn", "bad") and i["name"] and i["detail"] for i in items)
+assert [i for i in items if i["id"] == "dateien"][0]["level"] == "ok"
 print("Alle Tests bestanden")

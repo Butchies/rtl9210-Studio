@@ -83,6 +83,10 @@ def selftest(outfile):
         assert len(fw["items"]) > 10, "Firmware-Liste"
         res.append("OK Firmware-Liste %d (%s)" % (len(fw["items"]), fw["quelle"]))
         res.append("Bibliothek: %s" % ("ja" if info["bibliothek"] else "nein"))
+        chk = json.loads(get("/api/system"))["items"]
+        assert chk and all(c["level"] in ("ok", "warn", "bad") for c in chk), "Systemprüfung"
+        res.append("OK Systemprüfung (%s)" % ", ".join("%s=%s" % (c["id"], c["level"]) for c in chk))
+        assert not [c for c in chk if c["id"] == "dateien" and c["level"] != "ok"], "Programmdateien unvollständig"
         try:
             import webview  # noqa
             res.append("OK Fenstermodul")
@@ -124,6 +128,7 @@ def main():
     url = "http://127.0.0.1:%d/" % port
     core.log("Start %s %s auf %s" % (V.APP_NAME, V.VERSION, url))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(target=core.run_system_check, daemon=True).start()  # Systemprüfung beim Start
     if core.load_settings()["auto_check"]:
         threading.Thread(target=background_updates, daemon=True).start()
 

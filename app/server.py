@@ -120,6 +120,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "text": core.trim_check()})
         if p == "/api/drivers":
             return self._json({"ok": True, **core.driver_status()})
+        if p == "/api/system":
+            if core.SYSTEM_STATE["items"] is None:
+                core.run_system_check()
+            return self._json({"ok": True, "items": core.SYSTEM_STATE["items"], "zeit": core.SYSTEM_STATE["zeit"]})
         if p == "/api/updates/state":
             return self._json({"ok": True, **core.UPDATE_STATE})
         if p == "/api/job":
@@ -218,6 +222,16 @@ class Handler(BaseHTTPRequestHandler):
             s = core.load_settings()
             jid = core.start_job(core.install_app_update, st["asset"], st.get("sha"), bool(s["silent"]))
             return self._json({"ok": True, "job": jid})
+        if p == "/api/system/recheck":
+            return self._json({"ok": True, "items": core.run_system_check()})
+        if p == "/api/system/fix":
+            what = b.get("id")
+            if what == "ordner":
+                core.open_folder(core.data_dir())
+                return self._json({"ok": True})
+            if what == "webview2":
+                return self._json({"ok": True, "job": core.start_job(core.fix_webview2)})
+            raise ValueError("Dafür gibt es keine automatische Behebung.")
         if p == "/api/open-url":
             u = str(b.get("url", ""))
             if not u.startswith("https://") or len(u) > 500:

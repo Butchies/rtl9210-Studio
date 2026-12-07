@@ -108,6 +108,7 @@ details p,details ol,details ul{margin:6px 0}
 <!-- ÜBERSICHT -->
 <div class="pg on" id="p-home">
   <div id="updBanner" class="banner" hidden></div>
+  <div id="sysBanner" class="banner bad" hidden></div>
   <div class="grid">
     <div class="card">
       <h3>Gerät</h3>
@@ -128,6 +129,10 @@ details p,details ol,details ul{margin:6px 0}
       <h3>Sicherheitscheck</h3>
       <div class="row" style="flex-direction:column;align-items:flex-start;gap:6px" id="checks"></div>
       <p class="note" style="margin:10px 0 0">Flashen kann ein Gehäuse unbrauchbar machen. Alles auf eigenes Risiko.</p>
+    </div>
+    <div class="card" style="grid-column:1/-1" id="sysCard">
+      <h3>Systemprüfung <button class="btn sec" id="sysRe" style="padding:3px 12px;margin-left:8px">Erneut prüfen</button></h3>
+      <ul class="plain" id="sysList"><li>Prüfe ...</li></ul>
     </div>
   </div>
 </div>
@@ -304,6 +309,8 @@ const dm=Math.hypot(p.x-m.x,p.y-m.y);if(dm<120){x.strokeStyle=`rgba(255,255,255,
 <style>
 .banner{background:linear-gradient(100deg,#fff7e0,#fff);border:1px solid #f1d38a;border-radius:12px;padding:10px 14px;margin-bottom:14px;color:#6b4a00;animation:rise .5s both}
 .banner a{color:var(--blue-d);font-weight:600}
+.banner.bad{background:linear-gradient(100deg,#ffe9e9,#fff);border-color:#efb0b0;color:#7a1f1f}
+#sysList li{display:grid;grid-template-columns:auto minmax(150px,230px) 1fr auto;gap:10px;align-items:center}
 ul.plain{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:15px}
 ul.plain li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere}
 .md h2,.md h3,.md h4,.md h5{font-family:var(--f-d);margin:18px 0 8px;text-wrap:balance}.md h2{font-size:24px;margin-top:4px}

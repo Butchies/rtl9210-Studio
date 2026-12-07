@@ -739,3 +739,147 @@ def read_doc(name):
     p = os.path.join(base_dir(), "docs", name)
     with open(p, "r", encoding="utf-8") as f:
         return f.read()
+
+
+# ---------------------------------------------------------------- Systemprüfung beim Start
+WEBVIEW2_KEY = r"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+WEBVIEW2_URL = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+
+
+def webview2_installed():
+    if not IS_WIN:
+        return True
+    try:
+        import winreg
+        for root, flag in ((winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_32KEY), (winreg.HKEY_LOCAL_MACHINE, winreg.KEY_WOW64_64KEY),
+                           (winreg.HKEY_CURRENT_USER, 0)):
+            try:
+                with winreg.OpenKey(root, WEBVIEW2_KEY, 0, winreg.KEY_READ | flag) as k:
+                    v = winreg.QueryValueEx(k, "pv")[0]
+                    if v and v != "0.0.0.0":
+                        return True
+            except OSError:
+                continue
+    except Exception:  # noqa
+        pass
+    return False
+
+
+def is_admin():
+    try:
+        if IS_WIN:
+            import ctypes
+            return bool(ctypes.windll.shell32.IsUserAnAdmin())
+        return os.geteuid() == 0
+    except Exception:  # noqa
+        return False
+
+
+def _online(host="api.github.com", port=443, timeout=3):
+    import socket
+    try:
+        socket.create_connection((host, port), timeout).close()
+        return True
+    except OSError:
+        return False
+
+
+def system_check():
+    """Prüft, ob alles Nötige vorhanden ist. Jeder Eintrag: id, name, level (ok|warn|bad), detail, fix (oder None)."""
+    out = []
+
+    def add(i, name, level, detail, fix=None):
+        out.append({"id": i, "name": name, "level": level, "detail": detail, "fix": fix})
+
+    # Programmdateien
+    web = os.path.join(base_dir(), "web")
+    miss = [f for f in ("index.html", "app.js", "fonts.css") if not os.path.isfile(os.path.join(web, f))]
+    miss += [f for f in ("Anleitung.md", "README_Repo_de.md") if not os.path.isfile(os.path.join(base_dir(), "docs", f))]
+    if miss:
+        add("dateien", "Programmdateien", "bad", "Es fehlen: %s. Bitte das Programm neu installieren." % ", ".join(miss))
+    else:
+        add("dateien", "Programmdateien", "ok", "vollständig")
+
+    # Datenordner und Platz
+    try:
+        t = os.path.join(data_dir(), ".test")
+        open(t, "w").close()
+        os.remove(t)
+        free = shutil.disk_usage(data_dir()).free / 1024 ** 3
+        if free < 1.5:
+            add("platz", "Datenordner", "warn", "Nur %.1f GB frei. Firmware-Archive und Werkzeuge brauchen Platz." % free, "ordner")
+        else:
+            add("platz", "Datenordner", "ok", "beschreibbar, %.0f GB frei" % free)
+    except OSError as e:
+        add("platz", "Datenordner", "bad", "Nicht beschreibbar: %s" % e, "ordner")
+
+    # Fensterkomponente
+    if IS_WIN:
+        if webview2_installed():
+            add("webview2", "Fensterkomponente (WebView2)", "ok", "installiert")
+        else:
+            add("webview2", "Fensterkomponente (WebView2)", "bad",
+                "Fehlt. Ohne sie öffnet sich die Oberfläche nur im Browser.", "webview2")
+    elif not getattr(sys, "frozen", False):
+        try:
+            import webview  # noqa
+            add("webview2", "Fenstermodul (pywebview)", "ok", "installiert")
+        except Exception:  # noqa
+            add("webview2", "Fenstermodul (pywebview)", "warn", "Fehlt (pip install pywebview). Es läuft ersatzweise im Browser.")
+
+    # Systemwerkzeuge
+    if IS_WIN:
+        miss = [n for n in ("powershell", "pnputil") if not shutil.which(n)]
+        if miss:
+            add("system", "Windows-Werkzeuge", "bad", "Nicht gefunden: %s. Gerätesuche und Treiberprüfung gehen nicht." % ", ".join(miss))
+        else:
+            add("system", "Windows-Werkzeuge", "ok", "PowerShell und pnputil vorhanden")
+        add("admin", "Administratorrechte", "ok" if is_admin() else "warn",
+            "ja" if is_admin() else "Nein. Nur für Treiberreparatur nötig: Programm per Rechtsklick als Administrator starten.")
+    else:
+        miss = [n for n in ("lsusb", "lsblk", "udevadm") if not shutil.which(n)]
+        add("system", "Linux-Werkzeuge", "warn" if miss else "ok",
+            ("Nicht gefunden: %s (Paket usbutils bzw. util-linux/udev)." % ", ".join(miss)) if miss else "lsusb, lsblk und udevadm vorhanden")
+
+    # Bibliothek und Internet
+    lib = lib_dir()
+    online = _online()
+    n_fw = len([f for f in os.listdir(os.path.join(lib, "firmware")) if f.lower().endswith(".zip")]) if lib else 0
+    if lib and n_fw:
+        add("bibliothek", "Firmware-Bibliothek", "ok", "%d Firmware-Archive offline vorhanden" % n_fw)
+    elif online:
+        add("bibliothek", "Firmware-Bibliothek", "warn", "Nicht mitinstalliert. Firmware wird bei Bedarf aus dem Internet geladen. Der vollständige Installer enthält alles.")
+    else:
+        add("bibliothek", "Firmware-Bibliothek", "bad", "Nicht vorhanden und kein Internet. Bitte den vollständigen Installer (Setup) verwenden.")
+    add("internet", "Internetverbindung", "ok" if online else "warn",
+        "GitHub erreichbar" if online else "Keine Verbindung. Updates und Online-Downloads gehen nicht, die mitgelieferte Bibliothek schon.")
+    return out
+
+
+SYSTEM_STATE = {"items": None, "zeit": 0}
+
+
+def run_system_check():
+    SYSTEM_STATE["items"] = system_check()
+    SYSTEM_STATE["zeit"] = time.time()
+    for it in SYSTEM_STATE["items"]:
+        if it["level"] != "ok":
+            log("Systemprüfung %s: %s - %s" % (it["level"], it["name"], it["detail"]))
+    return SYSTEM_STATE["items"]
+
+
+def fix_webview2(say):
+    """Lädt den kleinen Microsoft-Einrichter für WebView2 und führt ihn still aus."""
+    if not IS_WIN:
+        raise RuntimeError("Nur unter Windows.")
+    dest = os.path.join(sub_dir("update"), "MicrosoftEdgeWebview2Setup.exe")
+    say("Lade den WebView2-Einrichter ...", 0.1)
+    download_file(WEBVIEW2_URL, dest, lambda p: say("Download %d %%" % (p * 100), 0.1 + p * 0.5))
+    if os.path.getsize(dest) < 500000:
+        raise ValueError("Download unvollständig.")
+    say("Richte WebView2 ein (das dauert etwa eine Minute) ...", 0.7)
+    rc = subprocess.run([dest, "/silent", "/install"], timeout=600, creationflags=NO_WINDOW).returncode
+    if not webview2_installed():
+        raise RuntimeError("Einrichtung beendet (Code %s), WebView2 ist aber nicht erkannt. Bitte neu starten oder als Administrator versuchen." % rc)
+    say("Fertig. Starte das Programm neu, dann öffnet sich das eigene Fenster.", 1.0)
+    return {"ok": True}

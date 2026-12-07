@@ -46,7 +46,7 @@ let INFO = null;
 (async function start() {
   INFO = await api("/api/info");
   $("#fwRepoName").textContent = INFO.fw_repo; $("#fwRepo2").textContent = INFO.fw_repo;
-  go("home"); scan(); refreshChecks(); pollUpdates();
+  go("home"); scan(); refreshChecks(); pollUpdates(); sysLoad();
   setInterval(() => fetch("/api/ping").catch(() => { }), 15000); fetch("/api/ping");
 })().catch(e => { document.body.insertAdjacentHTML("afterbegin", `<p style="padding:20px">Der Programm-Server antwortet nicht: ${esc(e.message)}</p>`); });
 $("#quitBtn").onclick = async () => { if (confirm("RTL9210 Studio beenden?")) { try { await api("/api/quit", {}); } catch (e) { } document.body.innerHTML = '<p style="padding:30px;font:18px sans-serif">RTL9210 Studio wurde beendet. Du kannst dieses Fenster schließen.</p>'; } };
@@ -254,3 +254,26 @@ document.addEventListener("click", e => {
 });
 
 window.addEventListener("pywebviewready", () => document.documentElement.classList.add("native"));
+
+/* ---------- Systemprüfung ---------- */
+const LV = { ok: ["in Ordnung", "ok"], warn: ["Hinweis", "warn"], bad: ["fehlt", "bad"] };
+function sysDraw(items) {
+  $("#sysList").innerHTML = items.map(i => `<li>${pill(LV[i.level][0], LV[i.level][1])}<b>${esc(i.name)}</b><span>${esc(i.detail)}</span>${i.fix ? `<button class="btn" data-fix="${esc(i.fix)}" style="padding:4px 12px">${i.fix === "ordner" ? "Ordner öffnen" : "Jetzt einrichten"}</button>` : "<span></span>"}</li>`).join("");
+  $$("#sysList [data-fix]").forEach(b => b.onclick = () => sysFix(b));
+  const bad = items.filter(i => i.level === "bad"), warn = items.filter(i => i.level === "warn");
+  const bn = $("#sysBanner");
+  if (bad.length) { bn.hidden = false; bn.innerHTML = `<b>Systemprüfung:</b> ${bad.length} wichtige${bad.length > 1 ? "" : "r"} Punkt${bad.length > 1 ? "e fehlen" : " fehlt"}: ${bad.map(x => esc(x.name)).join(", ")}. Details weiter unten.`; }
+  else bn.hidden = true;
+  const ok = items.every(i => i.level === "ok");
+  $("#sysCard h3").firstChild.textContent = ok ? "Systemprüfung: alles installiert " : "Systemprüfung ";
+}
+async function sysLoad() { try { sysDraw((await api("/api/system")).items); } catch (e) { $("#sysList").innerHTML = `<li>${esc(e.message)}</li>`; } }
+async function sysFix(btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/system/fix", { id: btn.dataset.fix });
+    if (r.job) await job(r.job, j => { btn.textContent = j.log.length ? j.log[j.log.length - 1].slice(0, 40) : "läuft ..."; });
+  } catch (e) { alert(e.message); }
+  sysDraw((await api("/api/system/recheck", {})).items);
+}
+$("#sysRe").onclick = async () => { $("#sysList").innerHTML = "<li>Prüfe ...</li>"; sysDraw((await api("/api/system/recheck", {})).items); };
