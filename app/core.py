@@ -54,6 +54,7 @@ DEFAULTS = {
     "silent": False,
     "translate": True,
     "fw_last_seen": "",
+    "theme": "ocean",
 }
 _cfg_lock = threading.Lock()
 

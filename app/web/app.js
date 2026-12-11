@@ -1,5 +1,43 @@
 "use strict";
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- Design, Start, Abschied, Dialoge ---------- */
+const THEMES = { ocean: ["Ozean", "#38bdf8", "#22d3ee"], neon: ["Neon Lila", "#a46bff", "#ff6fc4"], sunset: ["Sunset", "#ff7a45", "#ff4f9a"], emerald: ["Smaragd", "#2fd38f", "#a3e635"], gold: ["Gold Lounge", "#f5b544", "#ffdf8a"], mono: ["Mitternacht", "#e5e5e5", "#9ca3af"], light: ["Hell (Blau-Weiß)", "#0b63e5", "#38bdf8"] };
+function setTheme(t, save) {
+  if (!THEMES[t]) t = "ocean";
+  document.body.dataset.theme = t;
+  try { localStorage.setItem("rtl-theme", t); } catch (e) { }
+  $$("#themes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+  if (save) api("/api/settings", { theme: t }).catch(() => { });
+}
+(function themes() {
+  const box = $("#themes"); if (!box) return;
+  box.innerHTML = Object.entries(THEMES).map(([k, v]) => `<button type="button" data-t="${k}" title="${v[0]}" aria-label="Design ${v[0]}" style="--c1:${v[1]};--c2:${v[2]}"></button>`).join("");
+  $$("#themes button").forEach(b => b.onclick = () => setTheme(b.dataset.t, true));
+  let t = "ocean"; try { t = localStorage.getItem("rtl-theme") || t; } catch (e) { }
+  setTheme(t, false);
+})();
+(function splash() {
+  const sp = $("#splash"); if (!sp) return;
+  const quick = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const leave = () => { if (sp.classList.contains("leave")) return; sp.classList.add("leave"); setTimeout(() => sp.remove(), 950); };
+  sp.addEventListener("click", leave);
+  setTimeout(leave, quick ? 400 : 2600);
+})();
+function dlg(msg, ok, cancel) {
+  return new Promise(res => {
+    const bg = document.createElement("div"); bg.className = "dlgbg";
+    bg.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><p></p><div class="row"></div></div>`;
+    bg.querySelector("p").textContent = msg;
+    const row = bg.querySelector(".row"), done = v => { bg.remove(); res(v); };
+    if (cancel) { const c = document.createElement("button"); c.className = "btn sec"; c.textContent = cancel; c.onclick = () => done(false); row.appendChild(c); }
+    const o = document.createElement("button"); o.className = "btn"; o.textContent = ok; o.onclick = () => done(true); row.appendChild(o);
+    bg.addEventListener("keydown", e => { if (e.key === "Escape") done(false); });
+    document.body.appendChild(bg); o.focus();
+  });
+}
+const ask = m => dlg(m, "Ja", "Abbrechen"), say = m => dlg(m, "OK", null);
+
 const TOKEN = document.querySelector('meta[name=token]').content;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -45,11 +83,17 @@ function fail(el, e) { el.textContent = "Fehler: " + e.message; }
 let INFO = null;
 (async function start() {
   INFO = await api("/api/info");
+  if (INFO.settings && INFO.settings.theme) setTheme(INFO.settings.theme, false);
   $("#fwRepoName").textContent = INFO.fw_repo; $("#fwRepo2").textContent = INFO.fw_repo;
   go("home"); scan(); refreshChecks(); pollUpdates(); sysLoad();
   setInterval(() => fetch("/api/ping").catch(() => { }), 15000); fetch("/api/ping");
 })().catch(e => { document.body.insertAdjacentHTML("afterbegin", `<p style="padding:20px">Der Programm-Server antwortet nicht: ${esc(e.message)}</p>`); });
-$("#quitBtn").onclick = async () => { if (confirm("RTL9210 Studio beenden?")) { try { await api("/api/quit", {}); } catch (e) { } document.body.innerHTML = '<p style="padding:30px;font:18px sans-serif">RTL9210 Studio wurde beendet. Du kannst dieses Fenster schließen.</p>'; } };
+$("#quitBtn").onclick = async () => {
+  if (!await ask("RTL9210 Studio beenden?")) return;
+  const g = $("#goodbye"); g.classList.add("on"); await sleep(matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 1400);
+  try { await api("/api/quit", {}); } catch (e) { }
+  g.innerHTML = '<div><b>Bis bald!</b><p>Du kannst dieses Fenster schließen.</p></div>';
+};
 
 /* ---------- Übersicht ---------- */
 async function scan() {
@@ -112,14 +156,14 @@ $("#fwGo").onclick = async () => {
     let serial = "";
     const dn = $("#fwDump").value;
     if (dn) serial = (await api("/api/dump/get?name=" + encodeURIComponent(dn))).serial || "";
-    const { job: id } = await api("/api/flash/prepare", { firmware: fwChosen.file, cfg: $("#fwCfg").value || "", serial, comment_ips: $("#fwIps").checked, backup_ok: $("#fwBackup").checked, translate: false, familie: S.fam, force_chip: fwChosen.fit === "bad" && confirm("Diese Firmware passt nicht zu deinem Chip (" + S.fam + "). Das kann das Gehäuse unbrauchbar machen. Wirklich fortfahren?"), force: fwChosen.version.startsWith("1.32.87") && confirm("Diese Version ist laut Repo instabil. Trotzdem fortfahren?") });
+    const { job: id } = await api("/api/flash/prepare", { firmware: fwChosen.file, cfg: $("#fwCfg").value || "", serial, comment_ips: $("#fwIps").checked, backup_ok: $("#fwBackup").checked, translate: false, familie: S.fam, force_chip: fwChosen.fit === "bad" && await ask("Diese Firmware passt nicht zu deinem Chip (" + S.fam + "). Das kann das Gehäuse unbrauchbar machen. Wirklich fortfahren?"), force: fwChosen.version.startsWith("1.32.87") && await ask("Diese Version ist laut Repo instabil. Trotzdem fortfahren?") });
     const j = await job(id, j => { log.textContent = j.log.join("\n"); log.scrollTop = 1e9; bar.style.width = (j.progress * 100) + "%"; });
     if (j.state === "fertig") { tool = j.result.tool; workDir = j.result.dir; $("#fwLaunch").disabled = false; $("#fwFolder").disabled = false; }
   } catch (e) { log.textContent += "\nFehler: " + e.message; }
   updGo();
 };
 $("#fwLaunch").onclick = async () => { try { await api("/api/flash/launch", { tool }); $("#fwLog").textContent += "\nWerkzeug gestartet. Dort Konfiguration prüfen und auf Flash/Update klicken."; } catch (e) { $("#fwLog").textContent += "\nFehler: " + e.message; } };
-$("#fwFolder").onclick = () => api("/api/folder/open", { pfad: workDir }).catch(e => alert(e.message));
+$("#fwFolder").onclick = () => api("/api/folder/open", { pfad: workDir }).catch(e => say(e.message));
 
 /* ---------- Konfiguration ---------- */
 let cfgVars = [], cfgInfo = {};
@@ -166,7 +210,7 @@ $("#dumpImport").onclick = async () => {
   const f = $("#dumpFile").files[0]; if (!f) { $("#dumpMsg").textContent = "Bitte eine Datei wählen."; return; }
   try { const text = await f.text(); const r = await api("/api/dump/import", { text, label: $("#dumpLabel").value || f.name.replace(/\.[^.]+$/, "") }); $("#dumpMsg").textContent = "Importiert als " + r.name + (r.serial ? " (SERIAL " + r.serial + ")" : ""); init.backup(); } catch (e) { fail($("#dumpMsg"), e); }
 };
-$("#openData").onclick = () => api("/api/folder/open", { pfad: INFO.daten }).catch(e => alert(e.message));
+$("#openData").onclick = () => api("/api/folder/open", { pfad: INFO.daten }).catch(e => say(e.message));
 
 /* ---------- Unbrick ---------- */
 const ub = ["Gehäuse vom Computer trennen und das Laufwerk entfernen.", "Gehäuse öffnen und den SPI-Flash-Chip finden: meist ein 8-poliger Chip mit 2 x 3 mm. Aufschrift zum Beispiel P25Q40SH, FM25Q04A oder PUYA P25D40H.", "Datenblatt des Chips suchen und die Pins CS# und VCC (oder CS# und Hardware-Reset) bestimmen. Meist ist VCC Pin 8 und CS# Pin 1.", "CS# und VCC kurzschließen. Besser: einen SPI-Programmer wie den CH341A benutzen. Dann entfallen die nächsten Schritte, du flashst die Firmware direkt.", "Realtek-Werkzeug (UTHSB_MPtool) starten.", "Gehäuse anschließen und den Kurzschluss halten, 10 bis 15 Sekunden oder bis Computer oder Werkzeug das Gerät erkennen.", "Im Werkzeug auf Flash/Update klicken und warten, bis der Vorgang fertig ist."];
@@ -198,7 +242,7 @@ $("#trimCheck").onclick = async () => { const r = await api("/api/trim/check"); 
 
 /* ---------- Treiber ---------- */
 init.drivers = function () { drvScan(); if (INFO && INFO.windows && !INFO.admin) $("#elevBtn").hidden = false; };
-$("#elevBtn").onclick = async () => { try { await api("/api/system/elevate", {}); document.body.innerHTML = '<p style="padding:30px;font:18px sans-serif">Das Programm startet neu mit Administratorrechten ...</p>'; } catch (e) { alert(e.message); } };
+$("#elevBtn").onclick = async () => { try { await api("/api/system/elevate", {}); document.body.innerHTML = '<p style="padding:30px;font:18px sans-serif">Das Programm startet neu mit Administratorrechten ...</p>'; } catch (e) { say(e.message); } };
 async function drvScan() {
   $("#drvGrid").innerHTML = '<div class="card">Prüfe ...</div>';
   try {
@@ -240,7 +284,7 @@ init.updates = async function () {
 $("#updSaveRepo").onclick = async () => { try { INFO.settings = (await api("/api/settings", { update_repo: $("#updRepo").value.trim() })).settings; $("#upMsg").textContent = "Repo gespeichert."; } catch (e) { fail($("#upMsg"), e); } };
 $("#upCheck").onclick = async () => { const B = $("#upBar"); B.style.width = "40%"; $("#upMsg").textContent = "Frage GitHub ab ..."; try { showUpd(await api("/api/updates/check", {})); } catch (e) { fail($("#upMsg"), e); } B.style.width = "100%"; setTimeout(() => B.style.width = "0", 800); };
 $("#upInstall").onclick = async () => {
-  if (!confirm("Update jetzt herunterladen und installieren? Das Programm schließt sich dabei.")) return;
+  if (!await ask("Update jetzt herunterladen und installieren? Das Programm schließt sich dabei.")) return;
   try { const { job: id } = await api("/api/updates/install", {}); await job(id, j => { $("#upBar").style.width = (j.progress * 100) + "%"; $("#upMsg").textContent = j.log[j.log.length - 1] || ""; }); } catch (e) { fail($("#upMsg"), e); }
 };
 $("#fwSeen").onclick = async () => { await api("/api/updates/fwseen", {}); $("#fwUpd").textContent = "Als gesehen markiert."; banner(""); };
@@ -293,7 +337,7 @@ async function sysFix(btn) {
   try {
     const r = await api("/api/system/fix", { id: btn.dataset.fix });
     if (r.job) await job(r.job, j => { btn.textContent = j.log.length ? j.log[j.log.length - 1].slice(0, 40) : "läuft ..."; });
-  } catch (e) { alert(e.message); }
+  } catch (e) { say(e.message); }
   sysDraw((await api("/api/system/recheck", {})).items);
 }
 $("#sysRe").onclick = async () => { $("#sysList").innerHTML = "<li>Prüfe ...</li>"; sysDraw((await api("/api/system/recheck", {})).items); };
@@ -362,7 +406,7 @@ init.assist = async function () {
 $("#as1Scan").onclick = async () => { $("#as1Scan").disabled = true; await asScan("#as1Info"); $("#as1Scan").disabled = false; await asLoadFw(); };
 $("#as2Elev").onclick = () => $("#elevBtn").onclick();
 $("#as2Drv").onclick = () => go("drivers");
-$("#as3Folder").onclick = () => api("/api/folder/open", { pfad: INFO.daten }).catch(e => alert(e.message));
+$("#as3Folder").onclick = () => api("/api/folder/open", { pfad: INFO.daten }).catch(e => say(e.message));
 $("#as3Imp").onclick = async () => {
   const f = $("#as3File").files[0]; if (!f) { $("#as3Info").textContent = "Bitte zuerst die Dump-Datei wählen."; return; }
   try { const text = await f.text(); await api("/api/dump/import", { text, label: $("#as3Label").value || f.name.replace(/\.[^.]+$/, "") }); await asDumps(); refreshChecks(); } catch (e) { $("#as3Info").textContent = "Fehler: " + e.message; }
@@ -373,16 +417,16 @@ $("#as6Go").onclick = async () => {
   const f = asFw(), log = $("#as6Log"), bar = $("#as6Bar"); log.textContent = ""; bar.style.width = "0"; $("#as6Go").disabled = true;
   try {
     let force_chip = false;
-    if (f.fit === "bad") { force_chip = confirm("Diese Firmware passt nicht zu deinem Chip. Das kann das Gehäuse unbrauchbar machen. Wirklich?"); if (!force_chip) throw new Error("Abgebrochen."); }
+    if (f.fit === "bad") { force_chip = await ask("Diese Firmware passt nicht zu deinem Chip. Das kann das Gehäuse unbrauchbar machen. Wirklich?"); if (!force_chip) throw new Error("Abgebrochen."); }
     let serial = ""; const dn = $("#as4Dump").value;
     if (dn) serial = (await api("/api/dump/get?name=" + encodeURIComponent(dn))).serial || "";
-    const { job: id } = await api("/api/flash/prepare", { firmware: f.file, cfg: $("#as4Cfg").value || "", serial, comment_ips: $("#as4Ips").checked, backup_ok: true, translate: false, familie: S.fam, force_chip, force: f.version.startsWith("1.32.87") && confirm("Diese Version ist laut Repo instabil. Trotzdem fortfahren?") });
+    const { job: id } = await api("/api/flash/prepare", { firmware: f.file, cfg: $("#as4Cfg").value || "", serial, comment_ips: $("#as4Ips").checked, backup_ok: true, translate: false, familie: S.fam, force_chip, force: f.version.startsWith("1.32.87") && await ask("Diese Version ist laut Repo instabil. Trotzdem fortfahren?") });
     const j = await job(id, j => { log.textContent = j.log.join("\n"); log.scrollTop = 1e9; bar.style.width = (j.progress * 100) + "%"; });
     if (j.state === "fertig") { S.prepared = j.result; tool = j.result.tool; workDir = j.result.dir; $("#as6Launch").disabled = false; $("#as6Folder").disabled = false; }
   } catch (e) { log.textContent += "\nFehler: " + e.message; }
   asRefresh();
 };
 $("#as6Launch").onclick = async () => { try { await api("/api/flash/launch", { tool: S.prepared.tool }); $("#as6Log").textContent += "\nWerkzeug gestartet. Weiter mit Schritt 7."; } catch (e) { $("#as6Log").textContent += "\nFehler: " + e.message; } };
-$("#as6Folder").onclick = () => api("/api/folder/open", { pfad: S.prepared.dir }).catch(e => alert(e.message));
+$("#as6Folder").onclick = () => api("/api/folder/open", { pfad: S.prepared.dir }).catch(e => say(e.message));
 $("#as8Scan").onclick = async () => { AS.after = await asScan("#as8Info"); asRefresh(); };
 $("#as8Drv").onclick = async () => { $("#as8Info").textContent = "Läuft ..."; try { const r = await api("/api/drivers/repair", { id: null }); $("#as8Info").textContent = r.text; } catch (e) { $("#as8Info").textContent = "Fehler: " + e.message; } };

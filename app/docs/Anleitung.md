@@ -14,6 +14,10 @@ RTL9210 Studio hilft dir bei Gehäusen mit den Realtek-Chips RTL9210, RTL9210B, 
 
 Ohne Installation: Python 3.9 oder neuer installieren und `Start.bat` ausführen (installiert pywebview selbst).
 
+## Design
+
+Oben rechts im Kopfband wählst du mit den Farbpunkten eines von 7 Designs: Ozean (Standard), Neon Lila, Sunset, Smaragd, Gold Lounge, Mitternacht und Hell (Blau-Weiß). Die Wahl wird gespeichert. Beim Start läuft eine kurze Willkommensanimation (ein Klick überspringt sie), beim Beenden erscheint ein Abschied.
+
 ## 2. Übersicht
 
 - **Gerät suchen** zeigt angeschlossene Realtek-Gehäuse mit Chip, Name, VID:PID und Seriennummer. Die Firmware-Version liest das Realtek-Werkzeug aus, das Programm kann sie nicht lesen.

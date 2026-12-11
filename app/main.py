@@ -71,8 +71,8 @@ def selftest(outfile):
     try:
         assert b"RTL9210" in get("/"), "Oberfläche"
         res.append("OK Oberfläche")
-        assert get("/app.js") and get("/fonts.css"), "Dateien"
-        assert len(get("/fonts/outfit-latin-600-normal.woff2")) > 1000, "Schrift"
+        assert get("/app.js") and get("/fonts.css") and get("/theme.css"), "Dateien"
+        assert len(get("/fonts/outfit-latin-wght-normal.woff2")) > 1000, "Schrift"
         res.append("OK Schriften")
         info = json.loads(get("/api/info"))
         assert info["ok"] and info["version"] == V.VERSION, "Info"

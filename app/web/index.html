@@ -16,7 +16,19 @@ button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,sele
 <link rel="stylesheet" href="fonts.css">
 <link rel="icon" href="data:,">
 </head>
-<body>
+<body data-theme="ocean">
+<div class="splash" id="splash" aria-hidden="true">
+ <div class="sp-orbs"><i></i><i></i><i></i></div>
+ <div class="sp-center">
+  <div class="sp-logo"><span class="sp-ring r1"></span><span class="sp-ring r2"></span><span class="sp-ring r3"></span>
+   <span class="sp-chip"><svg viewBox="0 0 24 24"><rect class="core" x="6" y="6" width="12" height="12" rx="2"/><path class="pins" d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span></div>
+  <p class="sp-kicker">Willkommen im</p>
+  <h1 class="sp-title">RTL9210 Studio</h1>
+  <p class="sp-tag">USB-NVMe-Gehäuse sicher einrichten</p>
+  <div class="sp-eq"><i></i><i></i><i></i><i></i><i></i></div>
+ </div>
+</div>
+<div class="goodbye" id="goodbye" aria-hidden="true"><div><b>Bis bald!</b><p>RTL9210 Studio wird beendet</p></div></div>
 
 <style>
 .win{max-width:1120px;height:calc(100% - 0px);min-height:620px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(11,99,229,.18);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
@@ -61,6 +73,7 @@ button{font:inherit;cursor:pointer}button:focus-visible,input:focus-visible,sele
     <section class="main">
       <div class="hero"><canvas id="wave"></canvas><canvas id="net"></canvas>
         <div class="t"><h1 id="hTitle">Übersicht</h1><p id="hSub">Dein USB-NVMe-Gehäuse auf einen Blick</p></div>
+        <div class="themes" id="themes" role="group" aria-label="Design wählen"></div>
         <button class="inst" id="quitBtn">Beenden</button>
       </div>
       <style>
@@ -146,7 +159,7 @@ details p,details ol,details ul{margin:6px 0}
 
 <!-- ASSISTENT -->
 <div class="pg" id="p-assist">
-  <div class="banner" style="background:linear-gradient(100deg,#eaf3ff,#fff);border-color:#bcd7ff;color:#0a3d8f"><b id="asProg">0 von 8 Schritten erledigt</b> &nbsp;Gehe die Schritte von oben nach unten durch. Jeder Schritt hat die passenden Funktionen gleich dabei.</div>
+  <div class="banner info"><b id="asProg">0 von 8 Schritten erledigt</b> &nbsp;Gehe die Schritte von oben nach unten durch. Jeder Schritt hat die passenden Funktionen gleich dabei.</div>
   <ol class="steps big" id="asSteps">
     <li id="as1"><h4>Gerät anschließen und erkennen</h4>
       <p>Schließe das Gehäuse mit der SSD an und lass das Programm den Chip erkennen. Daran hängt, welche Firmware passt.</p>
@@ -372,6 +385,7 @@ label{cursor:pointer}textarea{background:#fff}
 .native body{padding:0}.native .win{max-width:none;border-radius:0;border:0;box-shadow:none;min-height:0}.native .tb{display:none}.native .aur{display:none}
 .kv .pill{font-family:var(--f-b)}.tw.fw{max-height:330px;overflow:auto}.tw.fw thead th{position:sticky;top:0}
 </style>
+<link rel="stylesheet" href="theme.css">
 <script src="app.js"></script>
 </body>
 </html>
